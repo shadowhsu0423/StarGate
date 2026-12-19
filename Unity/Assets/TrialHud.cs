@@ -5,13 +5,18 @@ public sealed class TrialHud
     private static readonly Color PanelBg = new Color(0.05f, 0.14f, 0.18f, 0.78f);
     private static readonly Color Gold = new Color(0.90f, 0.74f, 0.34f, 0.95f);
     private static readonly Color Ink = new Color(0.94f, 0.96f, 0.97f, 1f);
-    private bool initialized;
+    private bool initialized, help;
     private Font font;
     private GUIStyle titleStyle, bodyStyle, centerTitleStyle, centerBodyStyle;
 
     public void Draw(bool chinese, bool pad, bool playing, int view, int edits, string notice, bool linked, int loads)
     {
         EnsureInit();
+        if(Event.current.type==EventType.KeyDown && Event.current.keyCode==KeyCode.F1)
+        {
+            help=!help;
+            Event.current.Use();
+        }
         float scale = Mathf.Clamp(Mathf.Min(Screen.width / 1280f, Screen.height / 720f), 0.75f, 3f);
         float w = Screen.width / scale, h = Screen.height / scale;
         Matrix4x4 prevMatrix = GUI.matrix;
@@ -20,13 +25,32 @@ public sealed class TrialHud
         try
         {
             if (!playing) { DrawPausePrompt(w, h, chinese, pad, notice); return; }
+            if(help||loads>0||linked)
+            {
             DrawStatus(chinese, view, edits, notice);
             Rect route=new Rect(w-412,16,396,62);
             DrawPanel(route);
             GUI.Label(new Rect(route.x+12,22,376,24), (chinese?"花渡  /  已送達 ":"Bloom Ferry  /  Delivered ")+loads,titleStyle);
             GUI.Label(new Rect(route.x+12,48,376,24),linked?(chinese?"運輸中  ·  每趟綻開兩片花瓣":"In transit  /  Two petals per load"):
                 (chinese?"自由挑戰  ·  用 1 m 整格建材接通青色雙台，留空上方":"Optional  /  Join jade pads with 1m decks, clear above"),bodyStyle);
-            DrawControls(w, h, chinese, pad, view != 2);
+            }
+            else if(!string.IsNullOrEmpty(notice))
+            {
+                string simple=notice;
+                int separator=notice.IndexOf("  ");
+                if(separator>0&&notice.Contains("°"))simple=notice.Substring(0,separator);
+                DrawPanel(new Rect(18,18,310,36));
+                GUI.Label(new Rect(30,22,294,28),simple,titleStyle);
+            }
+            if(help)DrawControls(w, h, chinese, pad, view != 2);
+            else
+            {
+                string hint=pad?(chinese?"RT 挖   LT 放   X 換材料   Y 視角":"RT Dig   LT Place   X Material   Y View"):
+                    (chinese?"左鍵挖     右鍵放     滾輪換材料     F1 更多":"Left dig     Right place     Wheel material     F1 more");
+                if(view==2)hint=pad?(chinese?"Y 回到角色":"Y Return"):(chinese?"V 回到角色":"V Return");
+                DrawPanel(new Rect(w*.5f-212,h-60,424,40));
+                GUI.Label(new Rect(w*.5f-210,h-56,420,32),hint,centerBodyStyle);
+            }
             if (view != 2)
             {
                 GUI.color = Gold;
@@ -66,14 +90,14 @@ public sealed class TrialHud
     }
     private void DrawPausePrompt(float w, float h, bool chinese, bool pad, string notice)
     {
-        bool hasNotice = !string.IsNullOrEmpty(notice);
+        bool hasNotice = !string.IsNullOrEmpty(notice) && !notice.Contains("°");
         float bh = hasNotice ? 148f : 120f;
         Rect box = new Rect((w - 520f) * 0.5f, (h - bh) * 0.5f, 520f, bh);
         DrawPanel(box);
         GUI.Label(new Rect(box.x, box.y + 14f, box.width, 32f), chinese ? "霧嶺谷　／　花渡" : "Mist Vale   /   Bloom Ferry", centerTitleStyle);
         string start = pad ? (chinese ? "按 Start 開始與暫停" : "Press Start to Play / Pause") : (chinese ? "點擊畫面開始｜Esc 釋放滑鼠" : "Click to Start | Esc to Release");
         GUI.Label(new Rect(box.x, box.y + 52f, box.width, 26f), start, centerBodyStyle);
-        GUI.Label(new Rect(box.x, box.y + 82f, box.width, 24f), chinese ? "滾輪換材質   Shift＋滾輪調尺寸   F5 存   F9 讀   F2 語言" : "Wheel Material   Shift Size   F5 Save   F9 Load   F2 Language", centerBodyStyle);
+        GUI.Label(new Rect(box.x, box.y + 82f, box.width, 24f), chinese ? "WASD 移動　左鍵挖　右鍵放　F1 更多" : "WASD Move   Left Dig   Right Place   F1 More", centerBodyStyle);
         if (hasNotice) GUI.Label(new Rect(box.x, box.y + 112f, box.width, 24f), notice, centerBodyStyle);
     }
     private void DrawStatus(bool chinese, int view, int edits, string notice)

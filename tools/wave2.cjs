@@ -87,7 +87,8 @@ for(const t of jobs) {
   if(process.argv[2]==='--prepare')fs.writeFileSync(p,value,{flag:'wx'});
   else if(fs.readFileSync(p,'utf8').replaceAll('\r','')!==value)throw Error(t.id);
 }
-if(process.argv[2]!=='--send'){console.log('Validated',jobs.length);process.exit(0);}
+const resume=process.argv[2]==='--resume';
+if(!resume && process.argv[2]!=='--send'){console.log('Validated',jobs.length);process.exit(0);}
 const git=process.env.STUDIO_GIT||'git';
 function g(cwd,...args){return cp.execFileSync(git,args,{cwd,encoding:'utf8',windowsHide:true,timeout:30000}).trim();}
 if(g(root,'status','--porcelain'))throw Error('DIRTY');
@@ -95,11 +96,14 @@ const base=g(root,'rev-parse','HEAD');
 const first=path.join(root,'local','wave1','events.jsonl');
 fs.mkdirSync(dir,{recursive:true});
 const log=path.join(dir,'events.jsonl');
-fs.writeFileSync(log,'',{flag:'wx'});
+const history=resume?fs.readFileSync(log,'utf8').trim().split('\n').map(s=>JSON.parse(s)):[];
+if(resume && history.at(-1)?.state!=='stopped')throw Error('Not stopped');
+if(!resume)fs.writeFileSync(log,'',{flag:'wx'});
 function record(id,state,extra={}){fs.appendFileSync(log,JSON.stringify({id,state,at:new Date().toISOString(),base,...extra})+'\n');}
-for(const t of jobs)record(t.id,'queued',{title:t.title});
-let deadline=Date.now()+18000000;
-const stop=()=>Date.now()+250000>=deadline||fs.existsSync(path.join(dir,'STOP'));
+if(!resume)for(const t of jobs)record(t.id,'queued',{title:t.title});
+const last=new Map(history.map(e=>[e.id,e]));
+let deadline=(resume?Date.parse(history[0].at):Date.now())+18000000;
+const stop=()=>Date.now()+400000>=deadline||fs.existsSync(path.join(dir,'STOP'));
 async function run(){
   const current=require('./quota.cjs').update();
   if(current.five.reset && current.five.reset>Date.now())deadline=Math.min(deadline,current.five.reset);
@@ -110,21 +114,38 @@ async function run(){
     if(a.includes('"id":"wave1","state":"stopped"'))break;
     await new Promise(resolve=>setTimeout(resolve,12000));
   }
+  let transient=0;
   for(const {id} of jobs){
+    const prior=last.get(id);
+    if(resume && !['queued','blocked','paused'].includes(prior?.state))continue;
+    if(history.filter(e=>e.id===id&&e.state==='starting').length>=2)continue;
     if(stop()){record(id,'paused');break;}
     const cwd=path.resolve(root,'..','Gemini-'+id);
     record(id,'starting');
     try {
-      g(root,'worktree','add','--no-checkout','-q','-b','ai/gemini/'+id,cwd,base);
-      g(cwd,'sparse-checkout','set','--cone','tools','tasks','accepted');
-      g(cwd,'checkout','-q');
-      const proc=cp.spawnSync(process.execPath,['tools/dispatch.cjs',id,'--send'],{cwd,encoding:'utf8',windowsHide:true,timeout:260000});
+      if(prior?.state==='blocked' && fs.existsSync(cwd)){
+        if(g(cwd,'branch','--show-current')!=='ai/gemini/'+id||g(cwd,'status','--porcelain')||fs.readdirSync(path.join(cwd,'local')).some(f=>f.endsWith('.txt')))throw Error('Check previous work');
+        g(cwd,'merge','--ff-only','-q',base);
+      }else{
+        g(root,'worktree','add','--no-checkout','-q','-b','ai/gemini/'+id,cwd,base);
+        g(cwd,'sparse-checkout','set','--cone','tools','tasks','accepted');
+        g(cwd,'checkout','-q');
+      }
       const folder=path.join(cwd,'local');
-      const file=fs.readdirSync(folder).find(x=>x.endsWith('.json'));
+      const before=new Set(fs.existsSync(folder)?fs.readdirSync(folder):[]);
+      const proc=cp.spawnSync(process.execPath,['tools/dispatch.cjs',id,'--send'],{cwd,encoding:'utf8',windowsHide:true,timeout:400000});
+      const file=fs.readdirSync(folder).find(x=>x.endsWith('.json')&&!before.has(x));
+      if(!file)throw Error('No new log');
       const info=JSON.parse(fs.readFileSync(path.join(folder,file),'utf8'));
+      if(['MODEL_TIMEOUT','MODEL_UNAVAILABLE','ETIMEDOUT'].includes(info.error)&&!g(cwd,'status','--porcelain')&&g(cwd,'rev-parse','HEAD')===base){
+        record(id,'deferred',{error:info.error});
+        if(++transient>=2)break;
+        continue;
+      }
       if(proc.status!==0||info.changed||info.status!=='review'){record(id,'blocked',{error:info.error||'inspect'});break;}
+      transient=0;
       record(id,'review',{result:file.replace('.json','.txt')});
     }catch(e){record(id,'blocked',{error:e.code||'inspect'});break;}
   }
 }
-run().catch(()=>record('G018','blocked')).finally(()=>record('wave2','stopped'));
+run().catch(()=>record('wave2','blocked')).finally(()=>record('wave2','stopped'));

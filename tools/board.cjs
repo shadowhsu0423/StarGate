@@ -23,7 +23,8 @@ function render(){
   const time=n=>new Date(n).toLocaleTimeString('zh-TW',{hour12:false});
   const seconds=t=>Math.floor(((t.state==='starting'?Date.now():Date.parse(t.at))-t.start)/1000);
   const current=active?active.id+'　'+title[active.id]:done===rows.length?'回覆已收齊':'等待下一張任務';
-  const status={review:'已回傳 · 待審',starting:'已派送 · 等待回覆',blocked:'阻塞',paused:'暫停',queued:'排隊中'};
+  const status={review:'已回傳 · 待審',starting:'已派送 · 等待回覆',blocked:'阻塞',paused:'暫停',queued:'排隊中',deferred:'延後 · 待檢查'};
+  const alerts=rows.filter(t=>['blocked','deferred'].includes(t.state)).map(t=>escape(t.id+' '+(t.error||'inspect'))).join(' ｜ ');
   const html=`<!doctype html><html lang="zh-Hant"><meta charset="utf-8">${stopped?'':'<meta http-equiv="refresh" content="4">'}<title>Gemini ｜ StarGate 工作看板</title>
 <style>*{box-sizing:border-box}body{margin:0;background:#10191e;color:#f3f4eb;font:16px/1.5 "Microsoft JhengHei",sans-serif}main{max-width:1040px;margin:26px auto;padding:0 24px}header,section,.row{display:flex;justify-content:space-between;align-items:center;gap:14px}header{font-weight:bold;color:#88daca;letter-spacing:1px}small,aside{color:#a0b8c4;font-size:13px}section{margin:20px 0 14px;background:#183237;border-radius:16px;padding:22px 26px;border:1px solid #285156}h1{font-size:25px;margin:5px 0}p{margin:0;color:#c7dcde;max-width:650px}strong{font:700 32px system-ui;color:#f4cf8f;white-space:nowrap}progress{display:block;width:100%;height:8px;accent-color:#75d4bb;margin:12px 0 18px}.row{display:grid;grid-template-columns:64px 1fr 155px 75px 80px;padding:9px 14px;border-bottom:1px solid #25333b;font-size:15px}code{color:#97afc0}.starting{background:#224347;border-radius:6px}.starting b,.blocked b{color:#ffd58f}.review b,a{color:#85dfc4}.queued{color:#9ab1bc}b{font-size:14px}aside{margin-top:16px}a{text-decoration:underline;text-underline-offset:4px}@media(max-width:680px){.row{grid-template-columns:48px 1fr 96px;gap:4px}.row small{display:none}section{display:block}header{flex-wrap:wrap}}</style>
 <main><header>STARGATE　 /　 GEMINI 開發佇列 <small>${stopped?'本批已停止':'每 4 秒更新'}　${time(Date.now())}</small></header>
@@ -38,7 +39,7 @@ ${rows.map(t=>`<div class="row ${t.state}"><code>${t.id}</code><span title="${es
   const stats='<section style="gap:42px">'+(q?tile('five','五小時')+tile('week','每週'):'等待 Google 回傳額度')+'</section><small>Antigravity CLI · Gemini Models　'+(q?stamp(q.at):'')+'　'+(q&&Date.now()-q.at>125000?'讀取延遲，顯示上次結果':'每分鐘查詢')+'　·　第二批指定 Gemini 4 Neon (Medium)</small>';
   const tmp=path.join(dir,'board-'+process.pid+'.tmp');
   try{
-    fs.writeFileSync(tmp,html.replace('</header>','</header>'+stats).replace('本批已停止','佇列已停止').replace('<title>',stopped?'<meta http-equiv="refresh" content="15"><title>':'<title>'));
+    fs.writeFileSync(tmp,html.replace('</header>','</header>'+stats+(alerts?'<p>'+alerts+'</p>':'')).replace('本批已停止','佇列已停止').replace('<title>',stopped?'<meta http-equiv="refresh" content="15"><title>':'<title>'));
     fs.renameSync(tmp,path.join(dir,'index.html'));
   }catch(e){if(!['EBUSY','EPERM','EACCES','UNKNOWN'].includes(e.code))throw e;}
   return stopped;

@@ -29,6 +29,14 @@ function quota(s,wave=false){
 function run(bin,args,env,timeout=20000){
  const r=cp.spawnSync(bin,args,{env,cwd:root,windowsHide:true,encoding:'utf8',timeout,maxBuffer:1500000,stdio:['ignore','pipe','pipe']});
  if(r.error)throw Error(r.error.code||'EXEC_FAILED');
+ if(r.status!==0 && args[0]==='--no-server'){
+  let reason=r.stderr;
+  try{const res=JSON.parse(r.stdout); reason+=' '+res.status+' '+res.error}catch{}
+  if(/quota|exhausted|rate.limit|429/i.test(reason))throw Error('MODEL_QUOTA');
+  if(/unauthorized|permission|authenticat/i.test(reason))throw Error('MODEL_AUTH');
+  if(/timed?.?out|deadline exceeded/i.test(reason))throw Error('MODEL_TIMEOUT');
+  if(/unavailable|overloaded|503/i.test(reason))throw Error('MODEL_UNAVAILABLE');
+ }
  check(r.status===0,'CLI_'+args[0]+'_EXIT_'+r.status);return r.stdout
 }
 function gemini(prompt,log){
@@ -42,7 +50,7 @@ function gemini(prompt,log){
  const wave=Number(log.id.slice(1))>=18 && Number(log.id.slice(1))<=197 && log.id[0]==='G';
  log.quota=quota(JSON.parse(run(exe,['usage','--json'],env)).response,wave);
  log.modelRequested=model;
- const raw=run(exe,['--no-server','--settings',cfg,'--mode','plan','--sandbox','--disable-slash-commands','--model',model,'--print-timeout','150s','--output-format','json','-p',prompt],env,175000);
+ const raw=run(exe,['--no-server','--settings',cfg,'--mode','plan','--sandbox','--disable-slash-commands','--model',model,'--print-timeout','300s','--output-format','json','-p',prompt],env,325000);
  const res=JSON.parse(raw);
  check(res.status==='SUCCESS'&&typeof res.response==='string'&&res.response.trim(),'EMPTY_OR_BLOCKED');
  log.usage=res.usage||null;log.turns=res.num_turns;log.modelReported=res.model||null;

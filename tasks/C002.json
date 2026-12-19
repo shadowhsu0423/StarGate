@@ -9,7 +9,7 @@
     "Unity/Assets/Editor/TrialBuild.cs",
     "Unity/Packages/manifest.json",
     "Unity/ProjectSettings/ProjectVersion.txt",
-    "tools/trial.ps1"
+    "tools/trial.cjs"
   ],
   "depends": [
     "C001",

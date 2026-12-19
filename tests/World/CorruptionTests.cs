@@ -35,10 +35,8 @@ public static class CorruptionTests
             failed += CheckReject("bedrock_y0", Write(dir, "bedrock.bin", Build(Magic, 1, new[] { MakeKey(0, 0, 0) }, new byte[] { 2 })));
 
             byte[] flipped = (byte[])validBytes.Clone();
-            flipped[flipped.Length - 1] = (byte)(flipped[flipped.Length - 1] ^ 1);
-            Valley silent = Valley.Load(Write(dir, "bitflip_risk.bin", flipped));
-            if (silent.Count != 1 || silent.Get(0, 29, 0) != 3) throw new Exception("Bit-flip check mismatch.");
-            Console.WriteLine("RISK: in_range_bitflip loaded silently (2 -> 3); unblocked without checksum.");
+            flipped[flipped.Length - 33] ^= 1;
+            failed += CheckReject("in_range_bitflip", Write(dir, "bitflip_risk.bin", flipped));
         }
         catch (Exception ex)
         {
@@ -72,7 +70,7 @@ public static class CorruptionTests
                 bw.Write(keys[i]);
                 bw.Write(vals[i]);
             }
-            return ms.ToArray();
+            return SaveEnvelope.Wrap(ms.ToArray());
         }
     }
 

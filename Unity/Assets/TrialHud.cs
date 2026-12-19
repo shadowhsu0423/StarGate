@@ -1,0 +1,95 @@
+using UnityEngine;
+
+public sealed class TrialHud
+{
+    private static readonly Color PanelBg = new Color(0.05f, 0.14f, 0.18f, 0.78f);
+    private static readonly Color Gold = new Color(0.90f, 0.74f, 0.34f, 0.95f);
+    private static readonly Color Ink = new Color(0.94f, 0.96f, 0.97f, 1f);
+    private bool initialized;
+    private Font font;
+    private GUIStyle titleStyle, bodyStyle, centerTitleStyle, centerBodyStyle;
+
+    public void Draw(bool chinese, bool pad, bool playing, int view, int edits, string notice)
+    {
+        EnsureInit();
+        float scale = Mathf.Clamp(Mathf.Min(Screen.width / 1280f, Screen.height / 720f), 0.75f, 3f);
+        float w = Screen.width / scale, h = Screen.height / scale;
+        Matrix4x4 prevMatrix = GUI.matrix;
+        Color prevColor = GUI.color;
+        GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
+        try
+        {
+            if (!playing) { DrawPausePrompt(w, h, chinese, pad, notice); return; }
+            DrawStatus(chinese, view, edits, notice);
+            DrawControls(w, h, chinese, pad, view != 2);
+            if (view != 2)
+            {
+                GUI.color = Gold;
+                GUI.DrawTexture(new Rect(w * 0.5f - 8f, h * 0.5f - 1f, 16f, 2f), Texture2D.whiteTexture);
+                GUI.DrawTexture(new Rect(w * 0.5f - 1f, h * 0.5f - 8f, 2f, 16f), Texture2D.whiteTexture);
+            }
+        }
+        finally
+        {
+            GUI.matrix = prevMatrix;
+            GUI.color = prevColor;
+        }
+    }
+    private void EnsureInit()
+    {
+        if (initialized) return;
+        initialized = true;
+        font = Font.CreateDynamicFontFromOSFont(new[] { "Microsoft JhengHei", "Microsoft YaHei" }, 18);
+        titleStyle = MakeStyle(16, Gold, TextAnchor.MiddleLeft, FontStyle.Bold);
+        bodyStyle = MakeStyle(15, Ink, TextAnchor.MiddleLeft, FontStyle.Normal);
+        centerTitleStyle = MakeStyle(22, Gold, TextAnchor.MiddleCenter, FontStyle.Bold);
+        centerBodyStyle = MakeStyle(16, Ink, TextAnchor.MiddleCenter, FontStyle.Normal);
+    }
+    private GUIStyle MakeStyle(int size, Color color, TextAnchor align, FontStyle style)
+    {
+        GUIStyle s = new GUIStyle(GUI.skin.label) { font = font, fontSize = size, alignment = align, fontStyle = style, wordWrap = false };
+        s.normal.textColor = color;
+        return s;
+    }
+    private static void DrawPanel(Rect rect)
+    {
+        GUI.color = PanelBg;
+        GUI.DrawTexture(rect, Texture2D.whiteTexture);
+        GUI.color = Gold;
+        GUI.DrawTexture(new Rect(rect.x, rect.y, rect.width, 2f), Texture2D.whiteTexture);
+        GUI.color = Color.white;
+    }
+    private void DrawPausePrompt(float w, float h, bool chinese, bool pad, string notice)
+    {
+        bool hasNotice = !string.IsNullOrEmpty(notice);
+        float bh = hasNotice ? 148f : 120f;
+        Rect box = new Rect((w - 520f) * 0.5f, (h - bh) * 0.5f, 520f, bh);
+        DrawPanel(box);
+        GUI.Label(new Rect(box.x, box.y + 14f, box.width, 32f), chinese ? "試作版｜已暫停" : "Trial Build | Paused", centerTitleStyle);
+        string start = pad ? (chinese ? "按 Start 開始與暫停" : "Press Start to Play / Pause") : (chinese ? "點擊畫面開始｜Esc 釋放滑鼠" : "Click to Start | Esc to Release");
+        GUI.Label(new Rect(box.x, box.y + 52f, box.width, 26f), start, centerBodyStyle);
+        GUI.Label(new Rect(box.x, box.y + 82f, box.width, 24f), chinese ? "F5 存地形  F9 讀地形  F2 語言" : "F5 Save  F9 Load  F2 Language", centerBodyStyle);
+        if (hasNotice) GUI.Label(new Rect(box.x, box.y + 112f, box.width, 24f), notice, centerBodyStyle);
+    }
+    private void DrawStatus(bool chinese, int view, int edits, string notice)
+    {
+        bool hasNotice = !string.IsNullOrEmpty(notice);
+        string v = view == 0 ? (chinese ? "第一人稱" : "1st Person") : view == 1 ? (chinese ? "第三人稱" : "3rd Person") : (chinese ? "俯瞰" : "Overview");
+        Rect box = new Rect(16f, 16f, 360f, hasNotice ? 62f : 36f);
+        DrawPanel(box);
+        GUI.Label(new Rect(box.x + 12f, box.y + 6f, box.width - 24f, 24f), (chinese ? "試作｜" : "Trial | ") + v + (chinese ? "｜修改 " : " | Edits ") + edits, titleStyle);
+        if (hasNotice) GUI.Label(new Rect(box.x + 12f, box.y + 32f, box.width - 24f, 24f), notice, bodyStyle);
+    }
+    private void DrawControls(float w, float h, bool chinese, bool pad, bool canEdit)
+    {
+        Rect box = new Rect((w - 860f) * 0.5f, h - 76f, 860f, 60f);
+        DrawPanel(box);
+        string line1 = pad
+            ? (canEdit ? (chinese ? "雙桿移動轉向  A 跳  Y 視角  Back 回家  RT 挖  LT 放  Start 暫停" : "Sticks Move/Aim  A Jump  Y View  Back Home  RT Dig  LT Place  Start Pause")
+                       : (chinese ? "雙桿移動轉向  A 跳  Y 視角  Back 回家  Start 暫停" : "Sticks Move/Aim  A Jump  Y View  Back Home  Start Pause"))
+            : (canEdit ? (chinese ? "WASD 移動  滑鼠瞄準  空白跳  V 視角  R 回家  左鍵挖  右鍵放  Esc 釋放" : "WASD Move  Mouse Aim  Space Jump  V View  R Home  LMB Dig  RMB Place  Esc Release")
+                       : (chinese ? "WASD 移動  滑鼠瞄準  空白跳  V 視角  R 回家  Esc 釋放" : "WASD Move  Mouse Aim  Space Jump  V View  R Home  Esc Release"));
+        GUI.Label(new Rect(box.x + 10f, box.y + 6f, box.width - 20f, 24f), line1, centerBodyStyle);
+        GUI.Label(new Rect(box.x + 10f, box.y + 32f, box.width - 20f, 24f), chinese ? "F5 存地形  F9 讀地形  F2 語言" : "F5 Save  F9 Load  F2 Language", centerBodyStyle);
+    }
+}

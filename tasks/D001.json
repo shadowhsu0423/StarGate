@@ -1,0 +1,32 @@
+{
+  "id": "D001",
+  "provider": "codex",
+  "goal": "建立設計交接、派工、測試與備份",
+  "files": [
+    "docs/GDD.md",
+    "docs/TDD.md",
+    "docs/STATUS.md",
+    "docs/PLAN.md",
+    "AGENTS.md",
+    "README.md",
+    "tools/dispatch.cjs",
+    "tests/check.cjs",
+    "tasks/D001.json",
+    "tasks/D002.json",
+    "tasks/C001.json",
+    "tasks/G001.json",
+    "reviews/R001.txt",
+    "reviews/R001.json",
+    "accepted/R001.md"
+  ],
+  "depends": [
+    "R001"
+  ],
+  "context": "準備工作",
+  "constraints": "保留舊稿，不啟動遊戲製作",
+  "expected": "本機可交接版本",
+  "acceptance": [
+    "測試成功",
+    "備份可還原"
+  ]
+}

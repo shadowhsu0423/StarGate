@@ -1,0 +1,19 @@
+{
+  "id": "C001",
+  "provider": "codex",
+  "goal": "建立區塊座標及編輯規則",
+  "files": [
+    "src/World/ChunkAddress.cs",
+    "tests/World/ChunkAddressTests.cs"
+  ],
+  "depends": [
+    "D002"
+  ],
+  "context": "限 Unity C# 方案核准後，32 格起測",
+  "constraints": "不綁定場景，不寫入正式存檔",
+  "expected": "純函數及單元測試",
+  "acceptance": [
+    "負座標與邊界往返一致",
+    "相鄰區塊失效範圍正確"
+  ]
+}

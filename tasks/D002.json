@@ -1,0 +1,19 @@
+{
+  "id": "D002",
+  "provider": "codex",
+  "goal": "記錄玩家對計畫、試作引擎、MVP 的決定",
+  "files": [
+    "accepted/D002.md",
+    "docs/STATUS.md"
+  ],
+  "depends": [
+    "D001"
+  ],
+  "context": "尚未同意",
+  "constraints": "須取得使用者明確答覆，不得代簽",
+  "expected": "核准範圍或修訂清單",
+  "acceptance": [
+    "記錄日期和原意",
+    "未核准不得開工"
+  ]
+}

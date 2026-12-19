@@ -1,0 +1,20 @@
+{
+  "id": "G001",
+  "provider": "gemini",
+  "goal": "設計手把與鍵鼠採集提示資料及驗證測例",
+  "files": [
+    "content/ui/gather.json",
+    "tests/ui/gather.cjs"
+  ],
+  "depends": [
+    "D002"
+  ],
+  "context": "P0 同一動作支援兩種裝置，繁中及英文試字串，鍵位未定",
+  "constraints": "只提供文字 unified diff，不操作工具。UTF-8 JSON，測試僅用 Node 内建模組",
+  "expected": "兩個新增檔案補丁和測試指令",
+  "acceptance": [
+    "使用 actionId 而非硬編碼按鍵",
+    "兩語系鍵名一致且無空值",
+    "缺鍵測例能失敗"
+  ]
+}

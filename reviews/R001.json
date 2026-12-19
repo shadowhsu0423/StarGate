@@ -1,0 +1,32 @@
+{
+  "id": "R001",
+  "base": "f07bcb204355bc93a7c312ad7eb86a6d4dee60e2",
+  "start": "2026-12-19T05:58:39.466Z",
+  "status": "review",
+  "quota": [
+    [
+      "Gemini Models",
+      "Weekly Limit Remaining",
+      "100%",
+      "2026-12-26T05:58:42Z"
+    ],
+    [
+      "Gemini Models",
+      "Five Hour Limit Remaining",
+      "100%",
+      "2026-12-19T10:58:42Z"
+    ]
+  ],
+  "modelRequested": "gemini-4-neon-low",
+  "usage": {
+    "input_tokens": 12827,
+    "output_tokens": 2053,
+    "thinking_tokens": 1587,
+    "cache_read_tokens": 0,
+    "total_tokens": 14880
+  },
+  "turns": 1,
+  "modelReported": null,
+  "changed": "",
+  "end": "2026-12-19T05:59:02.749Z"
+}

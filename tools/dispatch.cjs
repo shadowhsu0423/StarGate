@@ -13,7 +13,10 @@ function validate(t,id){
 }
 function quota(s){
  let rows=s.split(/\r?\n/).map(x=>x.split('\t')).filter(x=>x[0]==='Gemini Models');
- check(['Weekly','Five Hour'].every(k=>rows.some(x=>x[1].startsWith(k)&&/^\d+%$/.test(x[2])&&parseInt(x[2])>=15)),'NO_VERIFIED_QUOTA');
+ for(const key of ['Weekly','Five Hour']){
+  const match=rows.filter(x=>x[1]===key+' Limit Remaining');
+  check(match.length===1&&/^\d+%$/.test(match[0][2])&&parseInt(match[0][2])>=15&&parseInt(match[0][2])<=100,'NO_VERIFIED_QUOTA');
+ }
  return rows
 }
 function run(bin,args,env,timeout=20000){
@@ -49,11 +52,13 @@ function main(){
  for(const dep of t.depends)check(fs.existsSync(path.join(root,'accepted',dep+'.md')),'WAIT_DEPENDENCY');
  fs.mkdirSync(local,{recursive:true});
  const lock=path.resolve(root,g('rev-parse','--git-common-dir'),'studio-'+t.provider+'.lock');
- const handle=fs.openSync(lock,'wx'),log={id,base:g('rev-parse','HEAD'),start:new Date().toISOString(),status:'blocked'};
+ const log={id,base:g('rev-parse','HEAD'),start:new Date().toISOString(),status:'blocked'};
+ const handle=fs.openSync(lock,'wx');
  const prefix=path.join(local,id+'-'+Date.now());
  try{
   const answer=providers.get(t.provider)(prompt,log);
-  fs.writeFileSync(prefix+'.txt',answer,{flag:'wx'});log.status='review';log.changed=g('status','--porcelain');
+  fs.writeFileSync(prefix+'.txt',answer,{flag:'wx'});log.changed=g('status','--porcelain');
+  check(!log.changed&&log.base===g('rev-parse','HEAD'),'UNEXPECTED_CHANGE');log.status='review';
  }catch(e){log.error=/^[\w.-]+$/.test(e.message)?e.message:'INVALID_RESULT';process.exitCode=1}
  finally{log.end=new Date().toISOString();fs.closeSync(handle);fs.unlinkSync(lock);fs.writeFileSync(prefix+'.json',JSON.stringify(log,null,2));console.log(log)}
 }

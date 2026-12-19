@@ -1,0 +1,7 @@
+'use strict';
+// Single allowlist shared by the Unity staging build and pure C# tests.
+module.exports = [
+  'modules/G011/RecipePlanner.cs',
+  'modules/G013/Durability.cs',
+  'modules/G052/MaterialLock.cs'
+];

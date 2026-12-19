@@ -9,6 +9,7 @@ const options = {stdio:'inherit',windowsHide:true,timeout:60000};
 fs.mkdirSync('local',{recursive:true});
 const bin = fs.mkdtempSync(path.resolve('local','suite-'));
 const sources = fs.readdirSync('src/World').filter(x => x.endsWith('.cs')).map(x=> path.join('src','World',x));
+sources.push(...require('./gameplay.cjs').map(f=>path.normalize(f)));
 for (const test of fs.readdirSync('tests/World').filter(x=>x.endsWith('Tests.cs'))) {
   const exe = path.join(bin,test+'.exe');
   execFileSync(compiler,['/nologo','/out:'+exe,...sources,path.join('tests','World',test)],options);

@@ -1,0 +1,33 @@
+{
+  "id": "C009",
+  "provider": "codex",
+  "goal": "P1 背包存讀、即時製作、工具與耐久",
+  "depends": [
+    "C008"
+  ],
+  "context": "GDD A04 A06，使用已測試 G011 G013 G052",
+  "constraints": "保留舊存檔、無額外費用、非美術範圍。",
+  "expected": "採集、合成、工具挖掘、維修與存讀可重現試玩",
+  "acceptance": [
+    "不足不扣料、批量和中間產物",
+    "稀有材料確認",
+    "破壞不復活、撤銷守恆",
+    "舊存檔及實機回歸"
+  ],
+  "files": [
+    "src/World/FieldPack.cs",
+    "src/World/Workshop.cs",
+    "src/World/ValeGrid.cs",
+    "src/World/BlockWork.cs",
+    "Unity/Assets/ValleyView.cs",
+    "Unity/Assets/TrialHud.cs",
+    "Unity/Assets/PadInput.cs",
+    "Unity/Assets/WorkshopMenu.cs",
+    "tests/World/WorkshopTests.cs",
+    "tools/trial.cjs",
+    "tools/check-world.cjs",
+    "tools/gameplay.cjs",
+    "docs/P1.md",
+    "docs/STATUS.md"
+  ]
+}

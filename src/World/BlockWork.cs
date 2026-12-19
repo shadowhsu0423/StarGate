@@ -28,14 +28,16 @@ namespace StarGate.World
             int key=ValeGrid.Key(x,y,z);
             bool first=target!=key||previous!=m;
             if(first){Progress=0;target=key;previous=m;}
-            float duration=Duration(m);
+            float duration=Duration(m)/(grid.Pack==null?1:grid.Pack.Speed(m));
             int beat=(int)(Progress*duration/.24f);
             // A long frame or app resume must never break a fresh block.
             Progress+=Math.Min(seconds,.08f)/duration;
             Strike=first||beat!=(int)(Progress*duration/.24f);
             if(Progress<.99999f)return false;
             Cancel();
-            return grid.Edit(x*8,y*8,z*8,8,0);
+            if(!grid.Edit(x*8,y*8,z*8,8,0))return false;
+            grid.Wear(m);
+            return true;
         }
         public static bool Attach(ValeGrid grid,int x,int y,int z,int dx,int dy,int dz,byte material,bool join)
         {

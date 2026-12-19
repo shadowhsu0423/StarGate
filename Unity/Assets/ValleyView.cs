@@ -35,7 +35,9 @@ public sealed class ValleyView : MonoBehaviour
     }
     string LegacyPath { get { return Path.Combine(Application.persistentDataPath, world.Pack==null?"vale-contact-f1.dat":"vale-gather-p1.dat"); } }
 
-    string SavePath {get{return Path.Combine(Application.persistentDataPath,world.Pack==null?"vale-free-camp.dat":"vale-pack-camp.dat");}}
+    bool crafting,releaseButtons;
+    string SavePath {get{return world.Pack==null?CampPath:Path.Combine(Application.persistentDataPath,"vale-workshop-p1.dat");}}
+    string CampPath {get{return Path.Combine(Application.persistentDataPath,world.Pack==null?"vale-free-camp.dat":"vale-pack-camp.dat");}}
     Material Paint(string hex)
     {
         var mat = new Material(terrainShader);
@@ -163,6 +165,22 @@ public sealed class ValleyView : MonoBehaviour
         Bed(down,testHead);
         if(world.Camp.Bound||roll.activeSelf)throw new System.Exception("Fold");
         Debug.Log("CAMP_PASS pitch return fold");
+        hud.Make(world);
+        if(world.Pack.Life(6)!=12||world.Pack.Count(5)!=1)throw new System.Exception("Workshop");
+        string checkFile=Path.Combine(Application.temporaryCachePath,System.Guid.NewGuid().ToString("N")+".dat");
+        try
+        {
+            CancelAction();material=2;
+            Act(down,testHead,false,true,.02f);CancelAction();
+            for(int stepIndex=0;stepIndex<7;stepIndex++)Act(down,testHead,true,false,.08f);
+            if(world.Pack.Life(6)!=11||world.Block(16,12,12)!=0)throw new System.Exception("Pick wear");
+            world.Save(checkFile);
+            var restored=ValeGrid.Load(checkFile);
+            if(restored.Pack.Life(6)!=11||restored.Craft(8,1,false)!=CraftResult.Done||restored.Pack.Life(6)!=12)
+                throw new System.Exception("Pick restore");
+        }
+        finally{if(File.Exists(checkFile))File.Delete(checkFile);}
+        Debug.Log("CRAFT_PASS automatic handles, pick, strike, save, repair");
         world=new ValeGrid();
         Reload();
         for(int s=1;s<=32;s*=2)
@@ -204,6 +222,8 @@ public sealed class ValleyView : MonoBehaviour
             effects.Tick(.07f);
             yield return null;
         }
+        if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-previewCraft")>=0)
+        {previewStrike=true;crafting=true;yield return null;}
         yield return new WaitForEndOfFrame();
         var image=new Texture2D(Screen.width,Screen.height,TextureFormat.RGB24,false);
         image.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);
@@ -429,12 +449,15 @@ public sealed class ValleyView : MonoBehaviour
         }
         byte mat=world.Block(a.x,a.y,a.z);
         float prior=work.Progress;
+        int pick=world.Pack==null?0:world.Pack.ActivePick;
+        bool breaks=pick!=0&&world.Pack.Speed(mat)>1&&world.Pack.Life(pick)==1;
         bool broken=work.Mine(world,a.x,a.y,a.z,dt);
         if(!broken&&prior>0&&work.Progress==0&&world.Pack!=null&&world.LastError!=InventoryError.None)
         {
             if(world.LastError==InventoryError.Overweight)Tell("負重已滿，先用掉一些材料","Too heavy. Build to free weight.");
             else Tell("背包格數已滿，先用掉一些材料","No free slots. Use some materials.");
         }
+        if(broken&&breaks)Tell("鎬已損壞","Pick broke");
         if(broken||work.Strike)effects.Hit(hit.point,hit.normal,mat,broken);
         if(broken){effects.Clear();Changed(a);return;}
         if(work.Progress==0){effects.Clear();return;}
@@ -486,6 +509,29 @@ public sealed class ValleyView : MonoBehaviour
         if(previewStrike)return;
         pad.Poll();
         if (Input.GetKeyDown(KeyCode.F2)) { chinese = !chinese; notice = ""; }
+        bool toggle=Input.GetKeyDown(KeyCode.E)||pad.Larger;
+        if(crafting)
+        {
+            if(toggle||Input.GetKeyDown(KeyCode.Escape)||pad.Pause)
+            {
+                crafting=false;releaseButtons=true;Cursor.lockState=CursorLockMode.Locked;
+            }
+            else if(Input.GetKeyDown(KeyCode.UpArrow))hud.SelectRecipe(-1,0);
+            else if(Input.GetKeyDown(KeyCode.DownArrow)||pad.Build)hud.SelectRecipe(1,0);
+            else if(Input.GetKeyDown(KeyCode.LeftArrow))hud.SelectRecipe(0,-1);
+            else if(Input.GetKeyDown(KeyCode.RightArrow)||pad.Smaller)hud.SelectRecipe(0,1);
+            else if(Input.GetKeyDown(KeyCode.Return)||pad.Confirm)hud.Make(world);
+            return;
+        }
+        if(toggle&&world.Pack!=null&&Cursor.lockState==CursorLockMode.Locked)
+        {
+            CancelAction();hud.SelectRecipe(0,0);crafting=true;Cursor.lockState=CursorLockMode.None;return;
+        }
+        if(releaseButtons)
+        {
+            if(Input.GetMouseButton(0)||Input.GetMouseButton(1)||pad.Dig||pad.Place||pad.Jump)return;
+            releaseButtons=false;
+        }
         if (Input.GetKeyDown(KeyCode.Escape) || (pad.Pause && Cursor.lockState == CursorLockMode.Locked))
         {
             CancelAction();
@@ -527,7 +573,9 @@ public sealed class ValleyView : MonoBehaviour
         try
         {
             if (Input.GetKeyDown(KeyCode.F5)) { world.Save(SavePath); Tell("已儲存","Terrain saved"); }
-            if (Input.GetKeyDown(KeyCode.F9)) { world = ValeGrid.Load(File.Exists(SavePath)?SavePath:LegacyPath); Reload(); Tell("已讀取存檔","Terrain restored"); }
+            if (Input.GetKeyDown(KeyCode.F9)) { var loaded=ValeGrid.Load(File.Exists(SavePath)?SavePath:File.Exists(CampPath)?CampPath:LegacyPath);
+                if((loaded.Pack==null)!=(world.Pack==null))throw new InvalidDataException();
+                CancelAction();world=loaded;Reload(); Tell("已讀取存檔","Terrain restored"); }
         }
         catch (FileNotFoundException) { Tell("還沒有存檔","No save yet"); }
         catch (System.Exception e) { Debug.LogWarning(e.Message); Tell("存讀失敗，請查看紀錄","Save or load failed"); }
@@ -537,6 +585,7 @@ public sealed class ValleyView : MonoBehaviour
 
     void OnGUI()
     {
+        if(crafting){hud.DrawWorkshop(world,chinese,pad.Connected);return;}
         bool active=previewStrike||Cursor.lockState==CursorLockMode.Locked;
         hud.Draw(chinese,pad.Connected,active,view,world.Count,Time.unscaledTime<until?notice:active?Label():"",ferry.Linked,ferry.Loads,world.Pack,material,stamina.Current,performance);
     }

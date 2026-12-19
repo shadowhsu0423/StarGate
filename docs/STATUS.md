@@ -1,6 +1,16 @@
-# 交接紀錄 ｜ 2026-12-19 台灣
+# 交接紀錄 ｜ 2026-12-20 台灣
 
-最新試玩版 C003 霧嶺谷。本人選 C 混合體素。從 Codex-C003/local/Trial-YK1EWt/Builds/StarGate.exe 啟動，勿用首輪有著色器錯誤的 Trial-xX1K7i。已修正 DirectX 保留字問題，使用獨立存檔。Windows 實機測試 smoke.log 顯示 HYBRID_PASS casts=36 chunks=9 dig fill grid。離線讀回 310,497 取樣一致。實機輸入與畫面、長時效能、地形邊界與手把仍待驗收。見 [操作說明](P0.md)。
+## C009 ｜ 隨身製造與耐久，待真人試玩
+
+目前試玩入口在同層 Codex-C009/local/Trial-coBO1Z/Builds/StarGate.exe。操作與限制見 [P1](P1.md)。原六景美術目標保留，依本人指示延後美術，未調整世界觀。以下舊版試玩路徑只供回溯。
+
+基準 aaa2214，任務見 [C009](../tasks/C009.json)。採用 G011、G013、G052。舊存檔推算庫存無法反映已耗用的製造材料，改為同檔保存背包與耐久並測舊檔遷移。Gemini 經本機聊天室介面獨立審查製造及存讀片段，未指出材料複製問題，未涵蓋全部相依程式，紀錄在 Codex-C009/local/workshop-review.txt。初次紀錄因目錄尚未建立而失敗，建立後連同存讀片段複核。測試初版將 IEnumerable 誤當陣列，改用 Any。
+
+Windows Unity 6000.7.1f1。local/all.log 記錄 16 組世界測試、66 個模組、3 組資料一致性檢查。新版 smoke.log 包含 CONTACT_PASS、PACK_PASS、CAMP_PASS、CRAFT_PASS、GRID_PASS。初包 Trial-M1pYLL 的選取辨識度低，第二包加括號並擴充敲擊、讀檔與修理驗證。測試為自動執行，真人操作、實體手把及長時效能待驗。下一步審查 G081 起回件，再依 GDD 串接死亡重生與掉落回收。不得自動合併回件或開新額度時段。
+
+## 歷史紀錄
+
+歷史試玩版 C003 霧嶺谷。本人選 C 混合體素。從 Codex-C003/local/Trial-YK1EWt/Builds/StarGate.exe 啟動，勿用首輪有著色器錯誤的 Trial-xX1K7i。已修正 DirectX 保留字問題，使用獨立存檔。Windows 實機測試 smoke.log 顯示 HYBRID_PASS casts=36 chunks=9 dig fill grid。離線讀回 310,497 取樣一致。實機輸入與畫面、長時效能、地形邊界與手把仍待驗收。見 [操作說明](P0.md)。
 
 **P0 進行中**　[本人確認 AACA](../accepted/D002.md)。[試驗場操作、存檔和測試](P0.md)。美術沿用原六景，主角重設延後。Unity Hub 4.0.3 安裝完成，編輯器選用 6000.7.1f1。開發用量取自 Antigravity CLI，手機 Gemini 顯示的重設時間不同。任務日誌留在各工作樹 local，不主動回報用量。
 

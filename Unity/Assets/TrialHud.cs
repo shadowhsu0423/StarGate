@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public sealed class TrialHud
+public sealed partial class TrialHud
 {
     private static readonly Color PanelBg = new Color(0.05f, 0.14f, 0.18f, 0.78f);
     private static readonly Color Gold = new Color(0.90f, 0.74f, 0.34f, 0.95f);
@@ -43,6 +43,10 @@ public sealed class TrialHud
             if(pack!=null&&view!=2)
             {
                 float left=(w-416)*.5f;
+                int tool=pack.ActivePick;
+                DrawPanel(new Rect(w-258,h-122,240,42));
+                string pick=tool==0?"":(tool==6?(chinese?"石鎬 ":"Stone "):(chinese?"青晶鎬 ":"Jade "))+pack.Life(tool)+"/"+StarGate.World.FieldPack.MaxLife(tool);
+                GUI.Label(new Rect(w-258,h-122,240,42),(pad?"RB":"E")+(chinese?" 製造    ":" Craft    ")+pick,centerBodyStyle);
                 DrawPanel(new Rect(left,h-124,416,52));
                 string[] names=chinese?new[]{"","泥土","砂岩","赤木","青晶"}:new[]{"","Soil","Stone","Wood","Jade"};
                 for(byte i=1;i<=4;i++)

@@ -11,6 +11,9 @@ for (const item of ['Assets','Packages','ProjectSettings']) {
   fs.cpSync(path.join(root,'Unity',item),path.join(dest,item),{recursive:true});
 }
 fs.cpSync(path.join(root,'src','World'),path.join(dest,'Assets','World'),{recursive:true});
+for (const file of require('./gameplay.cjs')) {
+  fs.copyFileSync(path.join(root,file),path.join(dest,'Assets','World',path.basename(file)),fs.constants.COPYFILE_EXCL);
+}
 const editor = process.argv[2];
 if (!editor) process.exit(0);
 if (!path.isAbsolute(editor) || path.basename(editor)!=='Unity.exe') throw Error('Expected full Unity.exe path');

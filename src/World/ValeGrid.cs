@@ -151,7 +151,7 @@ namespace StarGate.World
             if(history.Count==0)return new int[0];
             if(Pack!=null)
             {
-                Pack=packHistory[history.Count-1];
+                Pack=packHistory[history.Count-1].WithToolsFrom(Pack);
                 packHistory.RemoveAt(history.Count-1);
                 LastError=InventoryError.None;
             }
@@ -189,14 +189,35 @@ namespace StarGate.World
             }
             return path;
         }
+        const int CraftMagic=0x50410103;
+        public CraftResult Craft(int action,int batches,bool confirm)
+        {
+            if(Pack==null)return CraftResult.Invalid;
+            FieldPack next;
+            var result=Pack.Plan(action,batches,confirm,out next);
+            if(result==CraftResult.Done)
+            {
+                Pack=next;
+                // Terrain undo cannot refund ingredients already spent.
+                history.Clear();packHistory.Clear();
+            }
+            return result;
+        }
+        internal void Wear(byte block){if(Pack!=null)Pack=Pack.Wear(block);}
         public void Save(string path)
         {
             string tmp=path+"."+Guid.NewGuid().ToString("N")+".tmp";
             using(var m=new MemoryStream())
             using(var w=new BinaryWriter(m))
             {
-                w.Write(Camp.Bound?CampMagic:Pack==null?Magic:FieldMagic);
-                if(Camp.Bound)
+                w.Write(Pack!=null?CraftMagic:Camp.Bound?CampMagic:Magic);
+                if(Pack!=null)
+                {
+                    w.Write((byte)(Camp.Bound?(Camp.Across?3:1):1));
+                    w.Write(Camp.Bound?Key(Camp.Center.X,Camp.Center.Y,Camp.Center.Z):-1);
+                    Pack.Write(w);
+                }
+                else if(Camp.Bound)
                 {
                     w.Write((byte)((Pack==null?0:1)+(Camp.Across?2:0)));
                     w.Write(Key(Camp.Center.X,Camp.Center.Y,Camp.Center.Z));
@@ -222,11 +243,16 @@ namespace StarGate.World
             using(var r=new BinaryReader(new MemoryStream(SaveEnvelope.Unwrap(File.ReadAllBytes(path)))))
             {
                 int version=r.ReadInt32();
-                if(version!=Magic&&version!=FieldMagic&&version!=CampMagic)throw new InvalidDataException();
-                int flags=version==CampMagic?r.ReadByte():version==FieldMagic?1:0;
-                int bed=version==CampMagic?r.ReadInt32():-1;
+                if(version!=Magic&&version!=FieldMagic&&version!=CampMagic&&version!=CraftMagic)throw new InvalidDataException();
+                int flags=version==CampMagic||version==CraftMagic?r.ReadByte():version==FieldMagic?1:0;
+                int bed=version==CampMagic||version==CraftMagic?r.ReadInt32():-1;
                 if(flags>3||version==CampMagic&&(bed<0||bed>=96*96*32))throw new InvalidDataException();
                 grid=new ValeGrid((flags&1)!=0);
+                if(version==CraftMagic)
+                {
+                    if(grid.Pack==null||bed< -1||bed>=grid.cells.Length||bed==-1&&flags!=1)throw new InvalidDataException();
+                    grid.Pack=FieldPack.Read(r);
+                }
                 int[] amounts=FieldPack.Starter();
                 int count=r.ReadInt32();
                 if(count<0||count>grid.cells.Length)throw new InvalidDataException();
@@ -238,16 +264,19 @@ namespace StarGate.World
                     if((b==Mixed&&data.Length!=512)||Array.Exists(data,v=>v>4))throw new InvalidDataException();
                     if(grid.Pack!=null)
                     {
-                        // The world delta is the inventory ledger. No second file can drift.
+                        // Only legacy saves infer inventory from terrain.
                         if(b==Mixed)throw new InvalidDataException();
-                        byte original=grid.initial[k];
-                        if(original!=0)amounts[original]++;
-                        if(b!=0)amounts[b]--;
+                        if(version!=CraftMagic)
+                        {
+                            byte original=grid.initial[k];
+                            if(original!=0)amounts[original]++;
+                            if(b!=0)amounts[b]--;
+                        }
                     }
                     grid.Set(k,data);
                     if(!grid.changed.Contains(k))throw new InvalidDataException();
                 }
-                if(grid.Pack!=null)grid.Pack=new FieldPack(amounts);
+                if(grid.Pack!=null&&version!=CraftMagic)grid.Pack=new FieldPack(amounts);
                 if(bed>=0&&!grid.Camp.Pitch(X(bed),bed%32,Z(bed),(flags&2)!=0))throw new InvalidDataException();
                 if(r.BaseStream.Position!=r.BaseStream.Length)throw new InvalidDataException();
             }

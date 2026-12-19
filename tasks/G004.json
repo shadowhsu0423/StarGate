@@ -1,0 +1,19 @@
+{
+  "id": "G004",
+  "provider": "gemini",
+  "goal": "實作 Unity 6 Windows 試玩版的實際 XInput 手把控制程式",
+  "files": [
+    "Unity/Assets/PadInput.cs"
+  ],
+  "depends": [
+    "G001"
+  ],
+  "context": "傳統鍵鼠輸入已存在，手把另以 Windows 內建 xinput1_4.dll XInputGetState 讀取第一個連接的控制器。全域 public sealed class PadInput，實例每幀 Poll()，公開唯讀 bool Connected，UnityEngine.Vector2 Move, Look（右類比 y 上為正，兩向量長度<=1，徑向死區），bool Jump,ChangeView,Dig,Place,ReturnHome,Pause 皆為當幀按下邊緣，A/Y/RT/LT/Back/Start，無手把或斷線時清空。",
+  "constraints": "只回傳一個新增檔 unified diff 120 行內。不得做其他原生呼叫、不讀寫檔案、不執行工具。以 UNITY_STANDALONE_WIN || UNITY_EDITOR_WIN 條件編譯，無 DLL 要安全降級。",
+  "expected": "可編譯 Unity C# 及簡短驗收清單",
+  "acceptance": [
+    "無手把及熱插拔不誤觸",
+    "搖桿死區與斜向限速",
+    "不依賴新套件或 InputManager 自訂軸"
+  ]
+}

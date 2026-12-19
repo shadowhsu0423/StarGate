@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "prompts": [
+    {
+      "id": "ui.gather.primary",
+      "actionId": "action.gather.interact",
+      "labelKey": "ui.gather.action.interact",
+      "devices": {
+        "keyboardMouse": {
+          "bindingState": "unbound",
+          "hintKey": "ui.gather.hint.keyboard_mouse"
+        },
+        "gamepad": {
+          "bindingState": "unbound",
+          "hintKey": "ui.gather.hint.gamepad"
+        }
+      }
+    },
+    {
+      "id": "ui.gather.cancel",
+      "actionId": "action.gather.cancel",
+      "labelKey": "ui.gather.action.cancel",
+      "devices": {
+        "keyboardMouse": {
+          "bindingState": "unbound",
+          "hintKey": "ui.gather.hint.cancel_keyboard_mouse"
+        },
+        "gamepad": {
+          "bindingState": "unbound",
+          "hintKey": "ui.gather.hint.cancel_gamepad"
+        }
+      }
+    }
+  ],
+  "locales": {
+    "zh-TW": {
+      "ui.gather.action.interact": "採集",
+      "ui.gather.action.cancel": "取消採集",
+      "ui.gather.hint.keyboard_mouse": "按下對應鍵鼠動作以採集（鍵位未定）",
+      "ui.gather.hint.gamepad": "按下對應手把動作以採集（鍵位未定）",
+      "ui.gather.hint.cancel_keyboard_mouse": "按下對應鍵鼠動作以取消（鍵位未定）",
+      "ui.gather.hint.cancel_gamepad": "按下對應手把動作以取消（鍵位未定）"
+    },
+    "en": {
+      "ui.gather.action.interact": "Gather",
+      "ui.gather.action.cancel": "Cancel Gather",
+      "ui.gather.hint.keyboard_mouse": "Press the bound keyboard/mouse action to gather (key unbound)",
+      "ui.gather.hint.gamepad": "Press the bound gamepad action to gather (button unbound)",
+      "ui.gather.hint.cancel_keyboard_mouse": "Press the bound keyboard/mouse action to cancel (key unbound)",
+      "ui.gather.hint.cancel_gamepad": "Press the bound gamepad action to cancel (button unbound)"
+    }
+  }
+}

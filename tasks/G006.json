@@ -1,0 +1,20 @@
+{
+  "id": "G006",
+  "provider": "gemini",
+  "goal": "安全重生搜尋，優先床旁，失效時在有限半徑內找兩格淨空和穩固地面，避開液體或危險，無安全點回明確失敗",
+  "files": [
+    "proposals/SpawnFinder/SpawnFinder.cs",
+    "proposals/SpawnFinder/SpawnFinderTests.cs"
+  ],
+  "depends": [
+    "D002"
+  ],
+  "context": "獨立候選模組 SpawnFinder。Windows Unity 6 C#，namespace StarGate.Proposals.SpawnFinder。明確 API，與引擎解耦。體素區塊邊長32，y朝上。玩家無程式背景，操作不可強制等待。所有參數可調，後續階段只做隔離提案，不更動正式玩法。",
+  "constraints": "只提供兩份新增檔案的 unified diff。C#5 語法，僅 .NET Framework 內建集合和數學，不存取檔案、網路、原生 API、反射、工具或其他代理。測試自帶 static int Main，失敗非零。程式及測試合計 200 行以內。",
+  "expected": "可獨立編譯的模組與回歸測試，另簡列已知限制、未測事項、介面假設。",
+  "acceptance": [
+    "跨負座標、床被拆、封死、半徑與搜尋預算限制",
+    "資料不因失敗而部分提交，輸入需有界且可重現",
+    "單獨用 csc 編譯兩個檔案，無外部套件"
+  ]
+}

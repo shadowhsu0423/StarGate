@@ -1,15 +1,18 @@
 # 交接紀錄 ｜ 2026-12-19 台灣
 
-**P0 啟動**　[本人確認 AACA](../accepted/D002.md)。先做獨立 C# 區塊座標驗證。Unity 尚未建置，無可玩版。美術沿用原六景，主角重設延後。Gemini 網頁顯示 Pro，CLI 未顯示方案。生圖工具查詢消耗 14,617 token，CLI 回覆不支援，網頁已送出一次，本人改回原版後不再追加。
+**P0 進行中**　[本人確認 AACA](../accepted/D002.md)。[試驗場操作、存檔和測試](P0.md)。美術沿用原六景，主角重設延後。Unity Hub 4.0.3 安裝完成，編輯器選用 6000.7.1f1。開發用量取自 Antigravity CLI，手機 Gemini 顯示的重設時間不同。任務日誌留在各工作樹 local，不主動回報用量。
 
 |卡|狀態|證據與下一步|
 |---|---|---|
 |[R001](../tasks/R001.json)|分析已審，規格有偏差|[審查](../accepted/R001.md)。回覆 661 字元含格式與換行，超過 550 目標，保留原文，不重送。|
 |[D001](../tasks/D001.json)|準備交付|主庫標籤 prep-v1 與同層 Backups/StarGate-prep-v1.bundle 為基準。用 git bundle verify 和獨立還原驗證。|
 |[D002](../tasks/D002.json)|已核准|AACA，見決策原文摘要。|
-|[C001](../tasks/C001.json) 與 [G001](../tasks/G001.json)|已解鎖|C 做座標，G 交操作提示資料與測試補丁。G 尚未派送。|
+|[C001](../tasks/C001.json) 與 [G001](../tasks/G001.json)|通過|座標與提示資料已合併。|
+|G002、G003|離線測試通過|先重現土變岩石再加入 SG02 校驗。9 項非法存檔拒載。|
+|G004|部分驗證|Windows XInput 模組在未接手把時測過啟動事件，以簡化數學替身測試 25 組搖桿值，未測實體。|
+|G005、C002|整合驗證中|Unity 雙語 HUD、九區塊地形、三視角與挖放。node tools/check-world.cjs 通過。等待實機驗證。|
 
-## 本機與限制
+## 準備階段本機快照（安裝 Unity 前）
 Windows 筆電，i7-12700H、32 GB、RTX 4050 Laptop 6 GB，C 槽約剩 276 GB。Node 26.15.1。Git 2.56.0.windows.4 由 Codex 內附，普通終端未在 PATH 找到。當次路徑如下，更新 Codex 後重查。
 
 ~~~powershell

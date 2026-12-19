@@ -18,12 +18,15 @@ namespace StarGate.World
         public static int X(int k){return k/32%96-32;}
         public static int Z(int k){return k/3072-32;}
         public static bool Dock(int x,int y,int z){return (x==13||x==19)&&y==12&&z==12;}
+        public Camp Camp {get;private set;}
+        const int CampMagic=0x50410102;
         const int FieldMagic=0x50410101;
         readonly List<FieldPack> packHistory=new List<FieldPack>();
         public FieldPack Pack {get;private set;}
         public InventoryError LastError {get;private set;}
         public ValeGrid(bool gather=false)
         {
+            Camp=new Camp(this);
             var hills=new Highlands();
             for(int z=-32;z<64;z++)
             for(int x=-32;x<64;x++)
@@ -90,6 +93,7 @@ namespace StarGate.World
         public bool Edit(int x,int y,int z,int s,byte material,int shape=0,int turn=0,byte[] stamp=null,bool join=false)
         {
             LastError=InventoryError.None;
+            if(Camp.Bound&&s==8&&material!=0&&Camp.Contains(x>>3,y>>3,z>>3))return false;
             if(Pack!=null&&(s!=8||shape!=0||stamp!=null))return false;
             if(!Valid(x,y,z,s)||material>4||shape<0||shape>2)return false;
             if(stamp!=null&&(stamp.Length!=s*s*s||Array.Exists(stamp,b=>b>4)))return false;
@@ -139,6 +143,7 @@ namespace StarGate.World
                 if(!undo.ContainsKey(pair.Key))undo.Add(pair.Key,Snapshot(pair.Key));
                 Set(pair.Key,pair.Value);
             }
+            Camp.CheckSupport();
             return true;
         }
         public IEnumerable<int> Undo()
@@ -153,6 +158,7 @@ namespace StarGate.World
             var last=history[history.Count-1];
             history.RemoveAt(history.Count-1);
             foreach(var p in last)Set(p.Key,p.Value);
+            Camp.CheckSupport();
             return last.Keys;
         }
         // Courier needs a full deck and one metre of air above it.
@@ -189,7 +195,13 @@ namespace StarGate.World
             using(var m=new MemoryStream())
             using(var w=new BinaryWriter(m))
             {
-                w.Write(Pack==null?Magic:FieldMagic);w.Write(Count);
+                w.Write(Camp.Bound?CampMagic:Pack==null?Magic:FieldMagic);
+                if(Camp.Bound)
+                {
+                    w.Write((byte)((Pack==null?0:1)+(Camp.Across?2:0)));
+                    w.Write(Key(Camp.Center.X,Camp.Center.Y,Camp.Center.Z));
+                }
+                w.Write(Count);
                 foreach(int k in changed)
                 {
                     w.Write(k);w.Write(cells[k]);
@@ -210,8 +222,11 @@ namespace StarGate.World
             using(var r=new BinaryReader(new MemoryStream(SaveEnvelope.Unwrap(File.ReadAllBytes(path)))))
             {
                 int version=r.ReadInt32();
-                if(version!=Magic&&version!=FieldMagic)throw new InvalidDataException();
-                grid=new ValeGrid(version==FieldMagic);
+                if(version!=Magic&&version!=FieldMagic&&version!=CampMagic)throw new InvalidDataException();
+                int flags=version==CampMagic?r.ReadByte():version==FieldMagic?1:0;
+                int bed=version==CampMagic?r.ReadInt32():-1;
+                if(flags>3||version==CampMagic&&(bed<0||bed>=96*96*32))throw new InvalidDataException();
+                grid=new ValeGrid((flags&1)!=0);
                 int[] amounts=FieldPack.Starter();
                 int count=r.ReadInt32();
                 if(count<0||count>grid.cells.Length)throw new InvalidDataException();
@@ -233,6 +248,7 @@ namespace StarGate.World
                     if(!grid.changed.Contains(k))throw new InvalidDataException();
                 }
                 if(grid.Pack!=null)grid.Pack=new FieldPack(amounts);
+                if(bed>=0&&!grid.Camp.Pitch(X(bed),bed%32,Z(bed),(flags&2)!=0))throw new InvalidDataException();
                 if(r.BaseStream.Position!=r.BaseStream.Length)throw new InvalidDataException();
             }
             return grid;

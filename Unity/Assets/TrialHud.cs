@@ -9,7 +9,7 @@ public sealed class TrialHud
     private Font font;
     private GUIStyle titleStyle, bodyStyle, centerTitleStyle, centerBodyStyle;
 
-    public void Draw(bool chinese, bool pad, bool playing, int view, int edits, string notice, bool linked, int loads, StarGate.World.FieldPack pack, byte selected)
+    public void Draw(bool chinese, bool pad, bool playing, int view, int edits, string notice, bool linked, int loads, StarGate.World.FieldPack pack, byte selected,float stamina,string performance)
     {
         EnsureInit();
         if(Event.current.type==EventType.KeyDown && Event.current.keyCode==KeyCode.F1)
@@ -61,6 +61,19 @@ public sealed class TrialHud
                     DrawPanel(new Rect(left,h-164,416,38));
                     GUI.Label(new Rect(left,h-160,416,30),(chinese?"格數 ":"Slots ")+pack.Slots+"/8    "+(pack.Grams/1000f).ToString("0.0")+" / 40 kg",centerBodyStyle);
                 }
+            }
+            if(help)
+            {
+                DrawPanel(new Rect(16,84,310,34));
+                GUI.Label(new Rect(26,87,296,28),performance,bodyStyle);
+            }
+            if(stamina<99.9f)
+            {
+                DrawPanel(new Rect(18,h-126,164,46));
+                GUI.Label(new Rect(28,h-124,147,26),(chinese?"體力 ":"Stamina ")+Mathf.CeilToInt(stamina),bodyStyle);
+                GUI.color=new Color(.42f,.93f,.78f);
+                GUI.DrawTexture(new Rect(28,h-95,1.44f*stamina,6),Texture2D.whiteTexture);
+                GUI.color=Color.white;
             }
             if(help)DrawControls(w, h, chinese, pad, view != 2);
             else
@@ -117,7 +130,7 @@ public sealed class TrialHud
         GUI.Label(new Rect(box.x, box.y + 14f, box.width, 32f), chinese ? "霧嶺谷　／　花渡" : "Mist Vale   /   Bloom Ferry", centerTitleStyle);
         string start = pad ? (chinese ? "按 Start 開始與暫停" : "Press Start to Play / Pause") : (chinese ? "點擊畫面開始｜Esc 釋放滑鼠" : "Click to Start | Esc to Release");
         GUI.Label(new Rect(box.x, box.y + 52f, box.width, 26f), start, centerBodyStyle);
-        GUI.Label(new Rect(box.x, box.y + 82f, box.width, 24f), chinese ? "WASD 移動　按住左鍵挖　右鍵放　F1 更多" : "WASD Move   Hold Left to Dig   Right Place   F1 More", centerBodyStyle);
+        GUI.Label(new Rect(box.x, box.y + 82f, box.width, 24f), chinese ? "WASD 移動　Shift 跑　B 鋪床　R 回家　F1 更多" : "WASD Move   Shift Run   B Bed   R Home   F1 Help", centerBodyStyle);
         if (hasNotice) GUI.Label(new Rect(box.x, box.y + 112f, box.width, 24f), notice, centerBodyStyle);
     }
     private void DrawStatus(bool chinese, int view, int edits, string notice)
@@ -140,8 +153,8 @@ public sealed class TrialHud
                        : (chinese ? "WASD 移動  滑鼠瞄準  空白跳  V 視角  R 回家  Esc 釋放" : "WASD Move  Mouse Aim  Space Jump  V View  R Home  Esc Release"));
         GUI.Label(new Rect(box.x + 10f, box.y + 6f, box.width - 20f, 24f), line1, centerBodyStyle);
         GUI.Label(new Rect(box.x + 10f, box.y + 32f, box.width - 20f, 24f), pad ?
-            (chinese?"X 材質   十字左 復原":"X Material   D-left Undo"):
-            (chinese?"滾輪 材質   C 取樣材質   Ctrl+Z 復原   F5 存   F9 讀":
-            "Wheel Material   C Pick Material   Ctrl+Z Undo   F5 Save   F9 Load"),centerBodyStyle);
+            (chinese?"LB 跑   B 鋪床或收床   X 材質   十字左 復原":"LB Run   B Bed   X Material   D-left Undo"):
+            (chinese?"Shift 跑   B 鋪床或收床   滾輪 材質   C 取樣材質   Ctrl+Z 復原   F5 存   F9 讀":
+            "Shift Run   B Bed   Wheel Material   C Pick Material   Ctrl+Z Undo   F5 Save   F9 Load"),centerBodyStyle);
     }
 }

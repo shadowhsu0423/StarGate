@@ -1,4 +1,7 @@
 using UnityEngine;
+using StarGate.Proposals.FrameStats;
+using StarGate.Proposals.G025;
+using StarGate.Proposals.G048;
 using System.IO;
 using System.Collections.Generic;
 using StarGate.World;
@@ -30,8 +33,9 @@ public sealed class ValleyView : MonoBehaviour
         notice = chinese ? zh : en;
         until = Time.unscaledTime + 3;
     }
-    string SavePath { get { return Path.Combine(Application.persistentDataPath, world.Pack==null?"vale-contact-f1.dat":"vale-gather-p1.dat"); } }
+    string LegacyPath { get { return Path.Combine(Application.persistentDataPath, world.Pack==null?"vale-contact-f1.dat":"vale-gather-p1.dat"); } }
 
+    string SavePath {get{return Path.Combine(Application.persistentDataPath,world.Pack==null?"vale-free-camp.dat":"vale-pack-camp.dat");}}
     Material Paint(string hex)
     {
         var mat = new Material(terrainShader);
@@ -44,6 +48,7 @@ public sealed class ValleyView : MonoBehaviour
 
     void Start()
     {
+        StaminaRun.TryCreateInitial(running,out stamina);
         Application.targetFrameRate = 90;
         if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-trialCheck") >= 0)
             Application.runInBackground = true;
@@ -151,6 +156,13 @@ public sealed class ValleyView : MonoBehaviour
         if(world.Pack.Count(1)!=0||world.Block(16,11,12)!=1)throw new System.Exception("Replant");
         Debug.Log("PACK_PASS mined soil, recovered sandstone, rebuilt ground");
         CancelAction();
+        Bed(down,testHead);
+        if(!world.Camp.Bound||!roll.activeSelf)throw new System.Exception("Bed placement");
+        Spawn();actor.Move(Vector3.down);
+        if(!actor.isGrounded||actor.transform.position.z<11)throw new System.Exception("Bed landing");
+        Bed(down,testHead);
+        if(world.Camp.Bound||roll.activeSelf)throw new System.Exception("Fold");
+        Debug.Log("CAMP_PASS pitch return fold");
         world=new ValeGrid();
         Reload();
         for(int s=1;s<=32;s*=2)
@@ -186,6 +198,7 @@ public sealed class ValleyView : MonoBehaviour
            System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-previewStrike")>=0)
         {
             previewStrike=true;
+            world.Camp.Pitch(14,12,10,false);UpdateRoll();
             var ray=new Ray(eye.transform.position,eye.transform.forward);
             for(int i=0;i<5;i++)Act(ray,ray.origin,true,false,.06f);
             effects.Tick(.07f);
@@ -206,18 +219,86 @@ public sealed class ValleyView : MonoBehaviour
         ferry.Connect(world.Route());
         for(int x=-1;x<=1;x++)
             for(int z=-1;z<=1;z++)Rebuild(x,z);
+        UpdateRoll();
         Physics.SyncTransforms();
         Spawn();
     }
 
+    GameObject roll;
+    void UpdateRoll()
+    {
+        if(!world.Camp.Bound){if(roll)roll.SetActive(false);return;}
+        if(!roll)
+        {
+            roll=new GameObject("Trail bed");
+            var wood=Paint("673C29");
+            var fabric=Paint("27757C");
+            var linen=Paint("FFDE9D");
+            var coral=Paint("D66B3F");
+            RollPart(0,.045f,.94f,.09f,2.89f,wood);
+            RollPart(.02f,.135f,.9f,.10f,2.81f,linen);
+            RollPart(-.36f,.21f,.94f,.09f,2.03f,fabric);
+            RollPart(1.01f,.24f,.78f,.17f,.48f,linen);
+            RollPart(.54f,.27f,.95f,.04f,.14f,coral);
+            RollPart(-1.15f,.27f,.95f,.04f,.08f,coral);
+        }
+        var p=world.Camp.Center;
+        roll.transform.SetPositionAndRotation(new Vector3(p.X+.5f,p.Y,p.Z+.5f),Quaternion.Euler(0,world.Camp.Across?90:0,0));
+        roll.SetActive(true);
+    }
+    void RollPart(float z,float y,float width,float height,float length,Material paint)
+    {
+        var part=GameObject.CreatePrimitive(PrimitiveType.Cube);
+        part.GetComponent<Collider>().enabled=false;
+        part.transform.SetParent(roll.transform,false);
+        part.transform.localPosition=new Vector3(0,y,z);
+        part.transform.localScale=new Vector3(width,height,length);
+        part.GetComponent<Renderer>().sharedMaterial=paint;
+    }
+    void Bed(Ray ray,Vector3 head)
+    {
+        CancelAction();
+        RaycastHit hit;
+        Vector3Int a,n;
+        if(!Pick(ray,head,out hit,out a,out n)||n!=Vector3Int.up)
+        {Tell("請瞄準附近的平地","Aim at nearby flat ground");return;}
+        a+=n;
+        if(world.Camp.Contains(a.x,a.y,a.z))
+        {
+            world.Camp.Fold();Tell("已收起睡墊","Bedroll packed");
+        }
+        else if(world.Camp.Pitch(a.x,a.y,a.z,Mathf.Abs(ray.direction.x)>Mathf.Abs(ray.direction.z)))
+            Tell("已鋪好睡墊，R 返回床邊","Bed set. Return home to respawn.");
+        else Tell("需要連續三格平地和足夠淨空","Need three clear, level tiles");
+        UpdateRoll();
+    }
+    JumpState jump;
+    StaminaState stamina;
+    readonly StaminaConfig running=new StaminaConfig(100,15,22,30,.55f);
+    readonly JumpConfig jumping=new JumpConfig(.105f,.125f,.18f);
+    readonly FrameStats frames=new FrameStats(300,22);
+    float nextStats;
+    string performance="";
     void Spawn()
     {
-        RaycastHit hit;
-        if(!Physics.Raycast(new Vector3(16.5f,40,8.5f),Vector3.down,out hit,45,Terrain)) return;
+        var safe=world.Camp.Resolve();
         CancelAction();
         actor.enabled=false;
-        actor.transform.position=hit.point+Vector3.up*.22f;
+        if(safe.Found)
+        {
+            var p=safe.Position;
+            actor.transform.position=new Vector3(p.X+.5f,p.Y+.025f,p.Z+.5f);
+            if(world.Camp.Bound&&!safe.UsedBed)Tell("床旁受阻，已回安全起點","Bed blocked. Returned to origin.");
+        }
+        else
+        {
+            RaycastHit top;
+            if(Physics.Raycast(new Vector3(16.5f,40,8.5f),Vector3.down,out top,45,Terrain))
+                actor.transform.position=top.point+Vector3.up*.025f;
+            Tell("附近無安全落點，已返回地表","No clear space. Returned to surface.");
+        }
         actor.enabled=true;
+        jump=JumpWindow.CreateInitialState();
         fall=0;
     }
 
@@ -294,6 +375,7 @@ public sealed class ValleyView : MonoBehaviour
     void Refresh(HashSet<Vector2Int> dirty)
     {
         foreach(var c in dirty)Rebuild(c.x,c.y);
+        UpdateRoll();
         Physics.SyncTransforms();
         ferry.Connect(world.Route());
     }
@@ -377,6 +459,7 @@ public sealed class ValleyView : MonoBehaviour
         }
         var ray=new Ray(eye.transform.position,eye.transform.forward);
         Vector3 head=actor.transform.position+Vector3.up*EyeHeight;
+        if(Input.GetKeyDown(KeyCode.B)||pad.Level){Bed(ray,head);return;}
         if(Input.GetKeyDown(KeyCode.C))
         {
             RaycastHit hit;
@@ -422,15 +505,29 @@ public sealed class ValleyView : MonoBehaviour
         yaw += Input.GetAxisRaw("Mouse X") * 2 + pad.Look.x * 135 * Time.deltaTime;
         pitch = Mathf.Clamp(pitch - Input.GetAxisRaw("Mouse Y") * 2 - pad.Look.y * 110 * Time.deltaTime,-80,85);
         Vector3 move = new Vector3(Input.GetAxisRaw("Horizontal")+pad.Move.x,0,Input.GetAxisRaw("Vertical")+pad.Move.y);
-        move = Quaternion.Euler(0,yaw,0) * Vector3.ClampMagnitude(move,1) * 5;
-        if (actor.isGrounded) fall = (Input.GetKeyDown(KeyCode.Space) || pad.Jump) ? 8 : -2;
+        frames.TryRecord(Time.unscaledDeltaTime*1000);
+        if(Time.unscaledTime>=nextStats)
+        {
+            var sample=frames.GetSummary();
+            performance="P50 "+sample.P50Ms.ToString("0.0")+" ms   P95 "+sample.P95Ms.ToString("0.0")+" ms";
+            nextStats=Time.unscaledTime+1;
+        }
+        stamina=StaminaRun.Step(stamina,running,Input.GetKey(KeyCode.LeftShift)||pad.Sprint,move.sqrMagnitude>.01f,Time.deltaTime).State;
+        move=Quaternion.Euler(0,yaw,0)*Vector3.ClampMagnitude(move,1)*(stamina.IsSprinting?8:5);
+        JumpStepResult step;
+        if(JumpWindow.TryStep(jump,jumping,new JumpInput(actor.isGrounded,Input.GetKey(KeyCode.Space)||pad.Jump,Time.deltaTime),out step))
+        {
+            jump=step.NextState;
+            if(step.JumpTriggered)fall=8;
+            else if(actor.isGrounded)fall=-2;
+        }
         fall = Mathf.Max(-35,fall - 20 * Time.deltaTime);
         actor.Move((move + Vector3.up * fall) * Time.deltaTime);
         if (actor.transform.position.y < -4 || Input.GetKeyDown(KeyCode.R) || pad.ReturnHome) Spawn();
         try
         {
             if (Input.GetKeyDown(KeyCode.F5)) { world.Save(SavePath); Tell("已儲存","Terrain saved"); }
-            if (Input.GetKeyDown(KeyCode.F9)) { world = ValeGrid.Load(SavePath); Reload(); Tell("已讀取存檔","Terrain restored"); }
+            if (Input.GetKeyDown(KeyCode.F9)) { world = ValeGrid.Load(File.Exists(SavePath)?SavePath:LegacyPath); Reload(); Tell("已讀取存檔","Terrain restored"); }
         }
         catch (FileNotFoundException) { Tell("還沒有存檔","No save yet"); }
         catch (System.Exception e) { Debug.LogWarning(e.Message); Tell("存讀失敗，請查看紀錄","Save or load failed"); }
@@ -441,6 +538,6 @@ public sealed class ValleyView : MonoBehaviour
     void OnGUI()
     {
         bool active=previewStrike||Cursor.lockState==CursorLockMode.Locked;
-        hud.Draw(chinese,pad.Connected,active,view,world.Count,Time.unscaledTime<until?notice:active?Label():"",ferry.Linked,ferry.Loads,world.Pack,material);
+        hud.Draw(chinese,pad.Connected,active,view,world.Count,Time.unscaledTime<until?notice:active?Label():"",ferry.Linked,ferry.Loads,world.Pack,material,stamina.Current,performance);
     }
 }

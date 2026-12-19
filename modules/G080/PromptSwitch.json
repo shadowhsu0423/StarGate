@@ -1,0 +1,496 @@
+{
+  "schemaVersion": "1.0.0",
+  "taskId": "G080",
+  "title": "裝置切換提示 · 獨立黑箱驗收向量",
+  "status": "candidate_proposal",
+  "integrationStatus": "isolated_proposal",
+  "specBoundary": {
+    "existingRequirements": [
+      {
+        "id": "req.drift_no_steal",
+        "description": "搖桿漂移不得搶走鍵鼠提示。"
+      },
+      {
+        "id": "req.devices_and_cameras",
+        "description": "支援 PC 鍵鼠與手把切換，適用第一人稱、第三人稱與俯瞰視角。"
+      },
+      {
+        "id": "req.parameterized_values",
+        "description": "所有切換門檻與時間窗必須數值參數化。"
+      },
+      {
+        "id": "req.ui_no_world_mutation",
+        "description": "提示切換僅影響 UI 顯示方案，不得改動世界、背包、耐久或死亡背包狀態。"
+      },
+      {
+        "id": "req.localization_keys",
+        "description": "裝置與提示識別採小寫命名空間鍵，顯示文字走語系表。"
+      }
+    ],
+    "candidateAssumptions": [
+      {
+        "id": "asm.stick_thresholds",
+        "description": "候選假設：搖桿死區 0.20、切換門檻 0.35、持續時間 120ms 才視為有意切換。"
+      },
+      {
+        "id": "asm.trigger_threshold",
+        "description": "候選假設：類比扳機值達 0.25 視為有意手把輸入。"
+      },
+      {
+        "id": "asm.mouse_jitter_threshold",
+        "description": "候選假設：單次或時間窗內滑鼠位移達 12px 才視為有意鍵鼠輸入。"
+      },
+      {
+        "id": "asm.switch_cooldown",
+        "description": "候選假設：一般切換冷卻 250ms 防閃爍；手把斷線回退鍵鼠不受冷卻阻擋。"
+      },
+      {
+        "id": "asm.malformed_rejection",
+        "description": "候選假設：時間倒退、超範圍軸值或未知裝置鍵一律拒絕並保留原提示方案。"
+      }
+    ]
+  },
+  "deviceSchemeMap": {
+    "device.kbm": "ui.prompt.scheme.kbm",
+    "device.gamepad": "ui.prompt.scheme.gamepad"
+  },
+  "parameters": {
+    "stickDeadzone": 0.2,
+    "stickSwitchThreshold": 0.35,
+    "stickSustainMs": 120,
+    "triggerSwitchThreshold": 0.25,
+    "mouseMoveThresholdPx": 12,
+    "switchCooldownMs": 250
+  },
+  "invariantsCatalog": {
+    "inv.no_drift_steal": "低於切換門檻或未達持續時間窗的搖桿輸入不得將鍵鼠提示切為手把。",
+    "inv.single_active_prompt_scheme": "任一時刻僅存在單一啟用裝置與對應語系提示方案。",
+    "inv.cooldown_respected": "非斷線回退之相鄰裝置切換間隔不得小於 switchCooldownMs。",
+    "inv.world_state_conserved": "提示切換前後，角色背包、道具耐久、死亡背包與視角狀態完全守恆。",
+    "inv.deterministic_replay": "相同種子與相同輸入序列重播時，輸出切換時間線完全一致。",
+    "inv.malformed_input_safe": "非法或非單調時間輸入必須回報錯誤碼且不得破壞現行提示狀態。"
+  },
+  "scenarios": [
+    {
+      "id": "G080-S01",
+      "title": "持續搖桿漂移不得搶走鍵鼠提示",
+      "category": "core",
+      "seed": 20261219,
+      "requirementRefs": ["req.drift_no_steal", "req.parameterized_values"],
+      "assumptionRefs": ["asm.stick_thresholds"],
+      "preconditions": {
+        "activeDevice": "device.kbm",
+        "promptScheme": "ui.prompt.scheme.kbm",
+        "cameraMode": "camera.first_person",
+        "connectedDevices": ["device.kbm", "device.gamepad"],
+        "lastSwitchMs": 0,
+        "worldSnapshot": {
+          "inventory": { "item.ore": 10, "item.energy_cell": 2 },
+          "equippedDurability": 0.8,
+          "corpseBagId": null
+        }
+      },
+      "steps": [
+        { "tMs": 100, "type": "input.gamepad.stick_left", "device": "device.gamepad", "payload": { "x": 0.14, "y": 0.11 } },
+        { "tMs": 500, "type": "input.gamepad.stick_left", "device": "device.gamepad", "payload": { "x": 0.22, "y": 0.18 } },
+        { "tMs": 1200, "type": "input.gamepad.stick_right", "device": "device.gamepad", "payload": { "x": -0.25, "y": 0.15 } },
+        { "tMs": 2200, "type": "input.gamepad.stick_left", "device": "device.gamepad", "payload": { "x": 0.28, "y": 0.12 } }
+      ],
+      "expected": {
+        "finalActiveDevice": "device.kbm",
+        "finalPromptScheme": "ui.prompt.scheme.kbm",
+        "switchCount": 0,
+        "switches": [],
+        "rejectedSteps": [],
+        "finalWorldSnapshot": {
+          "inventory": { "item.ore": 10, "item.energy_cell": 2 },
+          "equippedDurability": 0.8,
+          "corpseBagId": null
+        }
+      },
+      "invariants": ["inv.no_drift_steal", "inv.single_active_prompt_scheme", "inv.world_state_conserved"]
+    },
+    {
+      "id": "G080-S02",
+      "title": "搖桿切換門檻與持續時間邊界",
+      "category": "boundary",
+      "seed": 20261220,
+      "requirementRefs": ["req.drift_no_steal", "req.parameterized_values"],
+      "assumptionRefs": ["asm.stick_thresholds"],
+      "preconditions": {
+        "activeDevice": "device.kbm",
+        "promptScheme": "ui.prompt.scheme.kbm",
+        "cameraMode": "camera.third_person",
+        "connectedDevices": ["device.kbm", "device.gamepad"],
+        "lastSwitchMs": 0,
+        "worldSnapshot": {
+          "inventory": { "item.ore": 4 },
+          "equippedDurability": 1.0,
+          "corpseBagId": null
+        }
+      },
+      "steps": [
+        { "tMs": 100, "type": "input.gamepad.stick_left", "device": "device.gamepad", "payload": { "x": 0.34, "y": 0.0 } },
+        { "tMs": 350, "type": "input.gamepad.stick_left", "device": "device.gamepad", "payload": { "x": 0.34, "y": 0.0 } },
+        { "tMs": 400, "type": "input.gamepad.stick_left", "device": "device.gamepad", "payload": { "x": 0.35, "y": 0.0 } },
+        { "tMs": 519, "type": "input.gamepad.stick_left", "device": "device.gamepad", "payload": { "x": 0.35, "y": 0.0 } },
+        { "tMs": 520, "type": "input.gamepad.stick_left", "device": "device.gamepad", "payload": { "x": 0.35, "y": 0.0 } }
+      ],
+      "expected": {
+        "finalActiveDevice": "device.gamepad",
+        "finalPromptScheme": "ui.prompt.scheme.gamepad",
+        "switchCount": 1,
+        "switches": [
+          { "tMs": 520, "from": "device.kbm", "to": "device.gamepad", "reason": "input.stick_sustained" }
+        ],
+        "rejectedSteps": [],
+        "finalWorldSnapshot": {
+          "inventory": { "item.ore": 4 },
+          "equippedDurability": 1.0,
+          "corpseBagId": null
+        }
+      },
+      "invariants": ["inv.no_drift_steal", "inv.single_active_prompt_scheme", "inv.cooldown_respected", "inv.world_state_conserved"]
+    },
+    {
+      "id": "G080-S03",
+      "title": "短暫搖桿尖峰未滿持續時間窗不搶奪鍵鼠提示",
+      "category": "boundary",
+      "seed": 20261221,
+      "requirementRefs": ["req.drift_no_steal", "req.parameterized_values"],
+      "assumptionRefs": ["asm.stick_thresholds"],
+      "preconditions": {
+        "activeDevice": "device.kbm",
+        "promptScheme": "ui.prompt.scheme.kbm",
+        "cameraMode": "camera.top_down",
+        "connectedDevices": ["device.kbm", "device.gamepad"],
+        "lastSwitchMs": 0,
+        "worldSnapshot": {
+          "inventory": { "item.ore": 8 },
+          "equippedDurability": 0.5,
+          "corpseBagId": null
+        }
+      },
+      "steps": [
+        { "tMs": 300, "type": "input.gamepad.stick_left", "device": "device.gamepad", "payload": { "x": 0.85, "y": 0.0 } },
+        { "tMs": 360, "type": "input.gamepad.stick_left", "device": "device.gamepad", "payload": { "x": 0.1, "y": 0.05 } },
+        { "tMs": 480, "type": "input.gamepad.stick_left", "device": "device.gamepad", "payload": { "x": 0.05, "y": 0.02 } }
+      ],
+      "expected": {
+        "finalActiveDevice": "device.kbm",
+        "finalPromptScheme": "ui.prompt.scheme.kbm",
+        "switchCount": 0,
+        "switches": [],
+        "rejectedSteps": [],
+        "finalWorldSnapshot": {
+          "inventory": { "item.ore": 8 },
+          "equippedDurability": 0.5,
+          "corpseBagId": null
+        }
+      },
+      "invariants": ["inv.no_drift_steal", "inv.single_active_prompt_scheme", "inv.world_state_conserved"]
+    },
+    {
+      "id": "G080-S04",
+      "title": "明確手把按鍵與類比扳機切換提示方案",
+      "category": "core",
+      "seed": 20261222,
+      "requirementRefs": ["req.devices_and_cameras", "req.localization_keys"],
+      "assumptionRefs": ["asm.trigger_threshold", "asm.switch_cooldown"],
+      "preconditions": {
+        "activeDevice": "device.kbm",
+        "promptScheme": "ui.prompt.scheme.kbm",
+        "cameraMode": "camera.first_person",
+        "connectedDevices": ["device.kbm", "device.gamepad"],
+        "lastSwitchMs": 0,
+        "worldSnapshot": {
+          "inventory": { "item.ore": 6 },
+          "equippedDurability": 0.9,
+          "corpseBagId": null
+        }
+      },
+      "steps": [
+        { "tMs": 100, "type": "input.gamepad.trigger_right", "device": "device.gamepad", "payload": { "value": 0.15 } },
+        { "tMs": 300, "type": "input.gamepad.button_press", "device": "device.gamepad", "payload": { "key": "input.gamepad.south" } }
+      ],
+      "expected": {
+        "finalActiveDevice": "device.gamepad",
+        "finalPromptScheme": "ui.prompt.scheme.gamepad",
+        "switchCount": 1,
+        "switches": [
+          { "tMs": 300, "from": "device.kbm", "to": "device.gamepad", "reason": "input.button_press" }
+        ],
+        "rejectedSteps": [],
+        "finalWorldSnapshot": {
+          "inventory": { "item.ore": 6 },
+          "equippedDurability": 0.9,
+          "corpseBagId": null
+        }
+      },
+      "invariants": ["inv.single_active_prompt_scheme", "inv.cooldown_respected", "inv.world_state_conserved"]
+    },
+    {
+      "id": "G080-S05",
+      "title": "滑鼠微震忽略與有意移動切回鍵鼠",
+      "category": "boundary",
+      "seed": 20261223,
+      "requirementRefs": ["req.devices_and_cameras", "req.parameterized_values"],
+      "assumptionRefs": ["asm.mouse_jitter_threshold", "asm.switch_cooldown"],
+      "preconditions": {
+        "activeDevice": "device.gamepad",
+        "promptScheme": "ui.prompt.scheme.gamepad",
+        "cameraMode": "camera.third_person",
+        "connectedDevices": ["device.kbm", "device.gamepad"],
+        "lastSwitchMs": 0,
+        "worldSnapshot": {
+          "inventory": { "item.ore": 15 },
+          "equippedDurability": 0.75,
+          "corpseBagId": null
+        }
+      },
+      "steps": [
+        { "tMs": 300, "type": "input.kbm.mouse_move", "device": "device.kbm", "payload": { "dx": 3, "dy": 4 } },
+        { "tMs": 450, "type": "input.kbm.mouse_move", "device": "device.kbm", "payload": { "dx": 12, "dy": 0 } }
+      ],
+      "expected": {
+        "finalActiveDevice": "device.kbm",
+        "finalPromptScheme": "ui.prompt.scheme.kbm",
+        "switchCount": 1,
+        "switches": [
+          { "tMs": 450, "from": "device.gamepad", "to": "device.kbm", "reason": "input.mouse_move" }
+        ],
+        "rejectedSteps": [],
+        "finalWorldSnapshot": {
+          "inventory": { "item.ore": 15 },
+          "equippedDurability": 0.75,
+          "corpseBagId": null
+        }
+      },
+      "invariants": ["inv.single_active_prompt_scheme", "inv.cooldown_respected", "inv.world_state_conserved"]
+    },
+    {
+      "id": "G080-S06",
+      "title": "高速交替輸入遵守冷卻時間窗防閃爍",
+      "category": "boundary",
+      "seed": 20261224,
+      "requirementRefs": ["req.devices_and_cameras", "req.parameterized_values"],
+      "assumptionRefs": ["asm.switch_cooldown"],
+      "preconditions": {
+        "activeDevice": "device.kbm",
+        "promptScheme": "ui.prompt.scheme.kbm",
+        "cameraMode": "camera.first_person",
+        "connectedDevices": ["device.kbm", "device.gamepad"],
+        "lastSwitchMs": 0,
+        "worldSnapshot": {
+          "inventory": { "item.ore": 2 },
+          "equippedDurability": 0.4,
+          "corpseBagId": null
+        }
+      },
+      "steps": [
+        { "tMs": 300, "type": "input.gamepad.button_press", "device": "device.gamepad", "payload": { "key": "input.gamepad.east" } },
+        { "tMs": 420, "type": "input.kbm.key_press", "device": "device.kbm", "payload": { "key": "input.kbm.key_e" } },
+        { "tMs": 560, "type": "input.kbm.key_press", "device": "device.kbm", "payload": { "key": "input.kbm.key_e" } }
+      ],
+      "expected": {
+        "finalActiveDevice": "device.kbm",
+        "finalPromptScheme": "ui.prompt.scheme.kbm",
+        "switchCount": 2,
+        "switches": [
+          { "tMs": 300, "from": "device.kbm", "to": "device.gamepad", "reason": "input.button_press" },
+          { "tMs": 560, "from": "device.gamepad", "to": "device.kbm", "reason": "input.key_press" }
+        ],
+        "rejectedSteps": [],
+        "finalWorldSnapshot": {
+          "inventory": { "item.ore": 2 },
+          "equippedDurability": 0.4,
+          "corpseBagId": null
+        }
+      },
+      "invariants": ["inv.single_active_prompt_scheme", "inv.cooldown_respected", "inv.world_state_conserved"]
+    },
+    {
+      "id": "G080-S07",
+      "title": "手把斷線回退鍵鼠且重連帶漂移不搶奪",
+      "category": "failure",
+      "seed": 20261225,
+      "requirementRefs": ["req.drift_no_steal", "req.devices_and_cameras"],
+      "assumptionRefs": ["asm.stick_thresholds", "asm.switch_cooldown"],
+      "preconditions": {
+        "activeDevice": "device.gamepad",
+        "promptScheme": "ui.prompt.scheme.gamepad",
+        "cameraMode": "camera.third_person",
+        "connectedDevices": ["device.kbm", "device.gamepad"],
+        "lastSwitchMs": 200,
+        "worldSnapshot": {
+          "inventory": { "item.ore": 9 },
+          "equippedDurability": 0.6,
+          "corpseBagId": null
+        }
+      },
+      "steps": [
+        { "tMs": 250, "type": "system.device_disconnected", "device": "device.gamepad", "payload": {} },
+        { "tMs": 800, "type": "system.device_connected", "device": "device.gamepad", "payload": {} },
+        { "tMs": 900, "type": "input.gamepad.stick_left", "device": "device.gamepad", "payload": { "x": 0.24, "y": 0.1 } }
+      ],
+      "expected": {
+        "finalActiveDevice": "device.kbm",
+        "finalPromptScheme": "ui.prompt.scheme.kbm",
+        "switchCount": 1,
+        "switches": [
+          { "tMs": 250, "from": "device.gamepad", "to": "device.kbm", "reason": "device.disconnected" }
+        ],
+        "rejectedSteps": [],
+        "finalWorldSnapshot": {
+          "inventory": { "item.ore": 9 },
+          "equippedDurability": 0.6,
+          "corpseBagId": null
+        }
+      },
+      "invariants": ["inv.no_drift_steal", "inv.single_active_prompt_scheme", "inv.world_state_conserved"]
+    },
+    {
+      "id": "G080-S08",
+      "title": "非法軸值、未知裝置與時間倒退事件拒絕",
+      "category": "failure",
+      "seed": 20261226,
+      "requirementRefs": ["req.localization_keys", "req.ui_no_world_mutation"],
+      "assumptionRefs": ["asm.malformed_rejection"],
+      "preconditions": {
+        "activeDevice": "device.kbm",
+        "promptScheme": "ui.prompt.scheme.kbm",
+        "cameraMode": "camera.first_person",
+        "connectedDevices": ["device.kbm", "device.gamepad"],
+        "lastSwitchMs": 0,
+        "worldSnapshot": {
+          "inventory": { "item.ore": 5 },
+          "equippedDurability": 0.3,
+          "corpseBagId": null
+        }
+      },
+      "steps": [
+        { "tMs": 400, "type": "input.gamepad.stick_left", "device": "device.gamepad", "payload": { "x": 1.8, "y": 0.0 } },
+        { "tMs": 350, "type": "input.gamepad.button_press", "device": "device.gamepad", "payload": { "key": "input.gamepad.south" } },
+        { "tMs": 500, "type": "input.unknown.press", "device": "device.unknown", "payload": {} }
+      ],
+      "expected": {
+        "finalActiveDevice": "device.kbm",
+        "finalPromptScheme": "ui.prompt.scheme.kbm",
+        "switchCount": 0,
+        "switches": [],
+        "rejectedSteps": [
+          { "stepIndex": 0, "errorCode": "err.axis_out_of_range" },
+          { "stepIndex": 1, "errorCode": "err.non_monotonic_timestamp" },
+          { "stepIndex": 2, "errorCode": "err.unknown_device" }
+        ],
+        "finalWorldSnapshot": {
+          "inventory": { "item.ore": 5 },
+          "equippedDurability": 0.3,
+          "corpseBagId": null
+        }
+      },
+      "invariants": ["inv.malformed_input_safe", "inv.single_active_prompt_scheme", "inv.world_state_conserved"]
+    },
+    {
+      "id": "G080-S09",
+      "title": "跨視角固定種子重播一致性",
+      "category": "replay",
+      "seed": 20261227,
+      "requirementRefs": ["req.devices_and_cameras", "req.drift_no_steal"],
+      "assumptionRefs": ["asm.stick_thresholds", "asm.switch_cooldown"],
+      "preconditions": {
+        "activeDevice": "device.kbm",
+        "promptScheme": "ui.prompt.scheme.kbm",
+        "cameraMode": "camera.top_down",
+        "connectedDevices": ["device.kbm", "device.gamepad"],
+        "lastSwitchMs": 0,
+        "worldSnapshot": {
+          "inventory": { "item.ore": 20, "item.energy_cell": 5 },
+          "equippedDurability": 1.0,
+          "corpseBagId": null
+        }
+      },
+      "steps": [
+        { "tMs": 100, "type": "input.gamepad.stick_left", "device": "device.gamepad", "payload": { "x": 0.25, "y": 0.0 } },
+        { "tMs": 300, "type": "input.gamepad.button_press", "device": "device.gamepad", "payload": { "key": "input.gamepad.west" } },
+        { "tMs": 600, "type": "input.kbm.key_press", "device": "device.kbm", "payload": { "key": "input.kbm.key_f" } }
+      ],
+      "replayRuns": [
+        {
+          "runId": "run.first_person",
+          "cameraMode": "camera.first_person",
+          "switches": [
+            { "tMs": 300, "from": "device.kbm", "to": "device.gamepad", "reason": "input.button_press" },
+            { "tMs": 600, "from": "device.gamepad", "to": "device.kbm", "reason": "input.key_press" }
+          ],
+          "finalActiveDevice": "device.kbm"
+        },
+        {
+          "runId": "run.top_down",
+          "cameraMode": "camera.top_down",
+          "switches": [
+            { "tMs": 300, "from": "device.kbm", "to": "device.gamepad", "reason": "input.button_press" },
+            { "tMs": 600, "from": "device.gamepad", "to": "device.kbm", "reason": "input.key_press" }
+          ],
+          "finalActiveDevice": "device.kbm"
+        }
+      ],
+      "expected": {
+        "finalActiveDevice": "device.kbm",
+        "finalPromptScheme": "ui.prompt.scheme.kbm",
+        "switchCount": 2,
+        "switches": [
+          { "tMs": 300, "from": "device.kbm", "to": "device.gamepad", "reason": "input.button_press" },
+          { "tMs": 600, "from": "device.gamepad", "to": "device.kbm", "reason": "input.key_press" }
+        ],
+        "rejectedSteps": [],
+        "finalWorldSnapshot": {
+          "inventory": { "item.ore": 20, "item.energy_cell": 5 },
+          "equippedDurability": 1.0,
+          "corpseBagId": null
+        }
+      },
+      "invariants": ["inv.deterministic_replay", "inv.no_drift_steal", "inv.cooldown_respected", "inv.world_state_conserved"]
+    },
+    {
+      "id": "G080-S10",
+      "title": "批量製作與死亡背包回收情境下狀態與資源守恆",
+      "category": "conservation",
+      "seed": 20261228,
+      "requirementRefs": ["req.ui_no_world_mutation", "req.devices_and_cameras"],
+      "assumptionRefs": ["asm.trigger_threshold", "asm.switch_cooldown"],
+      "preconditions": {
+        "activeDevice": "device.kbm",
+        "promptScheme": "ui.prompt.scheme.kbm",
+        "cameraMode": "camera.third_person",
+        "connectedDevices": ["device.kbm", "device.gamepad"],
+        "lastSwitchMs": 0,
+        "worldSnapshot": {
+          "inventory": { "item.ore": 32, "item.energy_cell": 8, "item.alloy_plate": 4 },
+          "equippedDurability": 0.15,
+          "corpseBagId": "world.corpse_bag.01"
+        }
+      },
+      "steps": [
+        { "tMs": 300, "type": "input.gamepad.trigger_right", "device": "device.gamepad", "payload": { "value": 0.4 } },
+        { "tMs": 650, "type": "input.kbm.key_press", "device": "device.kbm", "payload": { "key": "input.kbm.key_tab" } }
+      ],
+      "expected": {
+        "finalActiveDevice": "device.kbm",
+        "finalPromptScheme": "ui.prompt.scheme.kbm",
+        "switchCount": 2,
+        "switches": [
+          { "tMs": 300, "from": "device.kbm", "to": "device.gamepad", "reason": "input.trigger_press" },
+          { "tMs": 650, "from": "device.gamepad", "to": "device.kbm", "reason": "input.key_press" }
+        ],
+        "rejectedSteps": [],
+        "finalWorldSnapshot": {
+          "inventory": { "item.ore": 32, "item.energy_cell": 8, "item.alloy_plate": 4 },
+          "equippedDurability": 0.15,
+          "corpseBagId": "world.corpse_bag.01"
+        }
+      },
+      "invariants": ["inv.world_state_conserved", "inv.single_active_prompt_scheme", "inv.cooldown_respected"]
+    }
+  ]
+}

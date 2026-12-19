@@ -1,0 +1,502 @@
+{
+  "proposalId": "G078",
+  "title": "按鍵重綁黑箱驗收向量",
+  "status": "candidate_unapproved",
+  "integratesToMain": false,
+  "dependsOn": ["D002"],
+  "config": {
+    "schemaVersion": 1,
+    "seed": 20261219,
+    "minSlotsPerAction": 1,
+    "maxSlotsPerAction": 1,
+    "rebindTimeoutSeconds": 10,
+    "conflictPolicy": "policy.swap_within_context",
+    "supportedDevices": ["device.kbm", "device.gamepad"],
+    "deviceTokenPrefixes": {
+      "device.kbm": ["key.", "mouse."],
+      "device.gamepad": ["gamepad."]
+    },
+    "reservedTokens": ["key.reserved_system"]
+  },
+  "existingRequirements": [
+    { "id": "REQ-01", "summary": "PC Unity 6 支援鍵鼠與手把操作，並涵蓋第一、第三、俯瞰視角切換。" },
+    { "id": "REQ-02", "summary": "數值參數化，資料鍵採小寫命名空間，顯示文字透過語系表鍵值。" },
+    { "id": "REQ-03", "summary": "儲存格式須附版本號，不因載入異常損毀既有狀態。" }
+  ],
+  "candidateAssumptions": [
+    { "id": "ASM-01", "summary": "同裝置、同上下文發生同鍵衝突時，採對調（swap）策略以維持所有必填動作皆有鍵位。" },
+    { "id": "ASM-02", "summary": "不同上下文（如 context.gameplay 與 context.ui）允許共用相同鍵位，但 context.global 保留鍵不可覆寫或共用。" },
+    { "id": "ASM-03", "summary": "單一動作還原預設若與同上下文其他動作衝突，採對調策略確保無重複鍵位。" },
+    { "id": "ASM-04", "summary": "對已綁定相同鍵位重複下達重綁命令視為冪等（idempotent），不遞增 revision。" },
+    { "id": "ASM-05", "summary": "鍵鼠槽位（device.kbm）與手把槽位（device.gamepad）嚴格隔離，跨裝置輸入 token 一律拒絕。" }
+  ],
+  "invariantCatalog": [
+    { "id": "inv.no_duplicate_key_per_context_device", "description": "同一裝置與同一上下文內不得出現重複鍵位，且不得與 context.global 衝突。" },
+    { "id": "inv.action_count_conserved", "description": "任何操作前後，動作總數與槽位結構皆與 defaultProfile 守恆。" },
+    { "id": "inv.all_required_actions_bound", "description": "所有標記 required 的動作在每個支援裝置上皆必須保有非空鍵位。" },
+    { "id": "inv.locked_actions_immutable", "description": "lockedActions 清單中的系統鎖定動作鍵位在任何操作下皆不可變更。" },
+    { "id": "inv.device_slot_isolation", "description": "各裝置槽位僅能綁定該裝置允許前綴之有效 token。" },
+    { "id": "inv.atomic_rollback_on_failure", "description": "任何 rejected 操作必須完整維持前置 bindings、revisionDelta 為 0 並回傳 errorCode。" },
+    { "id": "inv.default_profile_immutable", "description": "全部還原預設後 bindings 必須完全等同 defaultProfile 且 dirty 為 false。" },
+    { "id": "inv.deterministic_replay", "description": "相同初始狀態、種子與步驟序列重複執行多次，結果快照必須完全一致。" }
+  ],
+  "defaultProfile": {
+    "actions": {
+      "action.move_forward": { "context": "context.gameplay", "required": true, "locked": false },
+      "action.jump": { "context": "context.gameplay", "required": true, "locked": false },
+      "action.interact": { "context": "context.gameplay", "required": true, "locked": false },
+      "action.camera_cycle": { "context": "context.gameplay", "required": true, "locked": false },
+      "action.ui_confirm": { "context": "context.ui", "required": true, "locked": false },
+      "action.menu_pause": { "context": "context.global", "required": true, "locked": true }
+    },
+    "bindings": {
+      "action.move_forward": { "device.kbm": "key.w", "device.gamepad": "gamepad.left_stick_up" },
+      "action.jump": { "device.kbm": "key.space", "device.gamepad": "gamepad.south" },
+      "action.interact": { "device.kbm": "key.e", "device.gamepad": "gamepad.west" },
+      "action.camera_cycle": { "device.kbm": "key.v", "device.gamepad": "gamepad.right_stick_press" },
+      "action.ui_confirm": { "device.kbm": "key.e", "device.gamepad": "gamepad.south" },
+      "action.menu_pause": { "device.kbm": "key.escape", "device.gamepad": "gamepad.start" }
+    }
+  },
+  "scenarios": [
+    {
+      "id": "SC01",
+      "category": "normal",
+      "titleKey": "test.g078.sc01_basic_rebind",
+      "description": "鍵鼠基本重綁：將 action.interact 由 key.e 改為未占用的 key.f。",
+      "requirementRefs": ["REQ-01", "REQ-02"],
+      "assumptionRefs": ["ASM-05"],
+      "preconditions": {
+        "revision": 1,
+        "dirty": false,
+        "lockedActions": ["action.menu_pause"],
+        "bindings": {
+          "action.move_forward": { "device.kbm": "key.w", "device.gamepad": "gamepad.left_stick_up" },
+          "action.jump": { "device.kbm": "key.space", "device.gamepad": "gamepad.south" },
+          "action.interact": { "device.kbm": "key.e", "device.gamepad": "gamepad.west" },
+          "action.camera_cycle": { "device.kbm": "key.v", "device.gamepad": "gamepad.right_stick_press" },
+          "action.ui_confirm": { "device.kbm": "key.e", "device.gamepad": "gamepad.south" },
+          "action.menu_pause": { "device.kbm": "key.escape", "device.gamepad": "gamepad.start" }
+        }
+      },
+      "steps": [
+        { "op": "rebind", "action": "action.interact", "device": "device.kbm", "token": "key.f" }
+      ],
+      "expected": {
+        "status": "accepted",
+        "errorCode": null,
+        "messageKey": "ui.input.rebind_success",
+        "conflictResolution": "conflict.none",
+        "revisionDelta": 1,
+        "dirty": true,
+        "bindings": {
+          "action.move_forward": { "device.kbm": "key.w", "device.gamepad": "gamepad.left_stick_up" },
+          "action.jump": { "device.kbm": "key.space", "device.gamepad": "gamepad.south" },
+          "action.interact": { "device.kbm": "key.f", "device.gamepad": "gamepad.west" },
+          "action.camera_cycle": { "device.kbm": "key.v", "device.gamepad": "gamepad.right_stick_press" },
+          "action.ui_confirm": { "device.kbm": "key.e", "device.gamepad": "gamepad.south" },
+          "action.menu_pause": { "device.kbm": "key.escape", "device.gamepad": "gamepad.start" }
+        }
+      },
+      "invariants": ["inv.no_duplicate_key_per_context_device", "inv.action_count_conserved", "inv.all_required_actions_bound", "inv.locked_actions_immutable", "inv.device_slot_isolation"]
+    },
+    {
+      "id": "SC02",
+      "category": "conflict",
+      "titleKey": "test.g078.sc02_same_context_swap",
+      "description": "同上下文同鍵衝突：將 action.jump 重綁至 key.w，與 action.move_forward 對調鍵位。",
+      "requirementRefs": ["REQ-01", "REQ-02"],
+      "assumptionRefs": ["ASM-01"],
+      "preconditions": {
+        "revision": 1,
+        "dirty": false,
+        "lockedActions": ["action.menu_pause"],
+        "bindings": {
+          "action.move_forward": { "device.kbm": "key.w", "device.gamepad": "gamepad.left_stick_up" },
+          "action.jump": { "device.kbm": "key.space", "device.gamepad": "gamepad.south" },
+          "action.interact": { "device.kbm": "key.e", "device.gamepad": "gamepad.west" },
+          "action.camera_cycle": { "device.kbm": "key.v", "device.gamepad": "gamepad.right_stick_press" },
+          "action.ui_confirm": { "device.kbm": "key.e", "device.gamepad": "gamepad.south" },
+          "action.menu_pause": { "device.kbm": "key.escape", "device.gamepad": "gamepad.start" }
+        }
+      },
+      "steps": [
+        { "op": "rebind", "action": "action.jump", "device": "device.kbm", "token": "key.w" }
+      ],
+      "expected": {
+        "status": "accepted",
+        "errorCode": null,
+        "messageKey": "ui.input.conflict_swapped",
+        "conflictResolution": "conflict.swapped",
+        "revisionDelta": 1,
+        "dirty": true,
+        "bindings": {
+          "action.move_forward": { "device.kbm": "key.space", "device.gamepad": "gamepad.left_stick_up" },
+          "action.jump": { "device.kbm": "key.w", "device.gamepad": "gamepad.south" },
+          "action.interact": { "device.kbm": "key.e", "device.gamepad": "gamepad.west" },
+          "action.camera_cycle": { "device.kbm": "key.v", "device.gamepad": "gamepad.right_stick_press" },
+          "action.ui_confirm": { "device.kbm": "key.e", "device.gamepad": "gamepad.south" },
+          "action.menu_pause": { "device.kbm": "key.escape", "device.gamepad": "gamepad.start" }
+        }
+      },
+      "invariants": ["inv.no_duplicate_key_per_context_device", "inv.action_count_conserved", "inv.all_required_actions_bound", "inv.locked_actions_immutable", "inv.device_slot_isolation"]
+    },
+    {
+      "id": "SC03",
+      "category": "conflict",
+      "titleKey": "test.g078.sc03_cross_context_allowed",
+      "description": "跨上下文同鍵允許：將 context.ui 的 action.ui_confirm 重綁至 context.gameplay 已用的 key.f，不觸發衝突。",
+      "requirementRefs": ["REQ-01"],
+      "assumptionRefs": ["ASM-02"],
+      "preconditions": {
+        "revision": 2,
+        "dirty": true,
+        "lockedActions": ["action.menu_pause"],
+        "bindings": {
+          "action.move_forward": { "device.kbm": "key.w", "device.gamepad": "gamepad.left_stick_up" },
+          "action.jump": { "device.kbm": "key.space", "device.gamepad": "gamepad.south" },
+          "action.interact": { "device.kbm": "key.f", "device.gamepad": "gamepad.west" },
+          "action.camera_cycle": { "device.kbm": "key.v", "device.gamepad": "gamepad.right_stick_press" },
+          "action.ui_confirm": { "device.kbm": "key.e", "device.gamepad": "gamepad.south" },
+          "action.menu_pause": { "device.kbm": "key.escape", "device.gamepad": "gamepad.start" }
+        }
+      },
+      "steps": [
+        { "op": "rebind", "action": "action.ui_confirm", "device": "device.kbm", "token": "key.f" }
+      ],
+      "expected": {
+        "status": "accepted",
+        "errorCode": null,
+        "messageKey": "ui.input.rebind_success",
+        "conflictResolution": "conflict.none",
+        "revisionDelta": 1,
+        "dirty": true,
+        "bindings": {
+          "action.move_forward": { "device.kbm": "key.w", "device.gamepad": "gamepad.left_stick_up" },
+          "action.jump": { "device.kbm": "key.space", "device.gamepad": "gamepad.south" },
+          "action.interact": { "device.kbm": "key.f", "device.gamepad": "gamepad.west" },
+          "action.camera_cycle": { "device.kbm": "key.v", "device.gamepad": "gamepad.right_stick_press" },
+          "action.ui_confirm": { "device.kbm": "key.f", "device.gamepad": "gamepad.south" },
+          "action.menu_pause": { "device.kbm": "key.escape", "device.gamepad": "gamepad.start" }
+        }
+      },
+      "invariants": ["inv.no_duplicate_key_per_context_device", "inv.action_count_conserved", "inv.all_required_actions_bound", "inv.locked_actions_immutable", "inv.device_slot_isolation"]
+    },
+    {
+      "id": "SC04",
+      "category": "failure",
+      "titleKey": "test.g078.sc04_locked_global_conflict",
+      "description": "鎖定全域鍵衝突失敗：嘗試將 action.jump 重綁至全域鎖定鍵 key.escape，必須拒絕並完整回滾。",
+      "requirementRefs": ["REQ-01", "REQ-02"],
+      "assumptionRefs": ["ASM-02"],
+      "preconditions": {
+        "revision": 1,
+        "dirty": false,
+        "lockedActions": ["action.menu_pause"],
+        "bindings": {
+          "action.move_forward": { "device.kbm": "key.w", "device.gamepad": "gamepad.left_stick_up" },
+          "action.jump": { "device.kbm": "key.space", "device.gamepad": "gamepad.south" },
+          "action.interact": { "device.kbm": "key.e", "device.gamepad": "gamepad.west" },
+          "action.camera_cycle": { "device.kbm": "key.v", "device.gamepad": "gamepad.right_stick_press" },
+          "action.ui_confirm": { "device.kbm": "key.e", "device.gamepad": "gamepad.south" },
+          "action.menu_pause": { "device.kbm": "key.escape", "device.gamepad": "gamepad.start" }
+        }
+      },
+      "steps": [
+        { "op": "rebind", "action": "action.jump", "device": "device.kbm", "token": "key.escape" }
+      ],
+      "expected": {
+        "status": "rejected",
+        "errorCode": "err.binding_locked_conflict",
+        "messageKey": "ui.input.conflict_rejected_locked",
+        "conflictResolution": "conflict.rejected_locked",
+        "revisionDelta": 0,
+        "dirty": false,
+        "bindings": {
+          "action.move_forward": { "device.kbm": "key.w", "device.gamepad": "gamepad.left_stick_up" },
+          "action.jump": { "device.kbm": "key.space", "device.gamepad": "gamepad.south" },
+          "action.interact": { "device.kbm": "key.e", "device.gamepad": "gamepad.west" },
+          "action.camera_cycle": { "device.kbm": "key.v", "device.gamepad": "gamepad.right_stick_press" },
+          "action.ui_confirm": { "device.kbm": "key.e", "device.gamepad": "gamepad.south" },
+          "action.menu_pause": { "device.kbm": "key.escape", "device.gamepad": "gamepad.start" }
+        }
+      },
+      "invariants": ["inv.no_duplicate_key_per_context_device", "inv.action_count_conserved", "inv.locked_actions_immutable", "inv.atomic_rollback_on_failure"]
+    },
+    {
+      "id": "SC05",
+      "category": "boundary",
+      "titleKey": "test.g078.sc05_device_slot_mismatch",
+      "description": "裝置隔離邊界：嘗試將手把 token（gamepad.east）寫入鍵鼠槽位（device.kbm），必須拒絕並維持狀態不變。",
+      "requirementRefs": ["REQ-01", "REQ-02"],
+      "assumptionRefs": ["ASM-05"],
+      "preconditions": {
+        "revision": 1,
+        "dirty": false,
+        "lockedActions": ["action.menu_pause"],
+        "bindings": {
+          "action.move_forward": { "device.kbm": "key.w", "device.gamepad": "gamepad.left_stick_up" },
+          "action.jump": { "device.kbm": "key.space", "device.gamepad": "gamepad.south" },
+          "action.interact": { "device.kbm": "key.e", "device.gamepad": "gamepad.west" },
+          "action.camera_cycle": { "device.kbm": "key.v", "device.gamepad": "gamepad.right_stick_press" },
+          "action.ui_confirm": { "device.kbm": "key.e", "device.gamepad": "gamepad.south" },
+          "action.menu_pause": { "device.kbm": "key.escape", "device.gamepad": "gamepad.start" }
+        }
+      },
+      "steps": [
+        { "op": "rebind", "action": "action.interact", "device": "device.kbm", "token": "gamepad.east" }
+      ],
+      "expected": {
+        "status": "rejected",
+        "errorCode": "err.device_mismatch",
+        "messageKey": "ui.input.device_mismatch",
+        "conflictResolution": "conflict.none",
+        "revisionDelta": 0,
+        "dirty": false,
+        "bindings": {
+          "action.move_forward": { "device.kbm": "key.w", "device.gamepad": "gamepad.left_stick_up" },
+          "action.jump": { "device.kbm": "key.space", "device.gamepad": "gamepad.south" },
+          "action.interact": { "device.kbm": "key.e", "device.gamepad": "gamepad.west" },
+          "action.camera_cycle": { "device.kbm": "key.v", "device.gamepad": "gamepad.right_stick_press" },
+          "action.ui_confirm": { "device.kbm": "key.e", "device.gamepad": "gamepad.south" },
+          "action.menu_pause": { "device.kbm": "key.escape", "device.gamepad": "gamepad.start" }
+        }
+      },
+      "invariants": ["inv.device_slot_isolation", "inv.action_count_conserved", "inv.atomic_rollback_on_failure"]
+    },
+    {
+      "id": "SC06",
+      "category": "boundary",
+      "titleKey": "test.g078.sc06_reserved_or_empty_token",
+      "description": "無效/保留鍵邊界：嘗試對 action.camera_cycle 綁定系統保留鍵 key.reserved_system，必須拒絕且無副作用。",
+      "requirementRefs": ["REQ-01", "REQ-02"],
+      "assumptionRefs": ["ASM-05"],
+      "preconditions": {
+        "revision": 1,
+        "dirty": false,
+        "lockedActions": ["action.menu_pause"],
+        "bindings": {
+          "action.move_forward": { "device.kbm": "key.w", "device.gamepad": "gamepad.left_stick_up" },
+          "action.jump": { "device.kbm": "key.space", "device.gamepad": "gamepad.south" },
+          "action.interact": { "device.kbm": "key.e", "device.gamepad": "gamepad.west" },
+          "action.camera_cycle": { "device.kbm": "key.v", "device.gamepad": "gamepad.right_stick_press" },
+          "action.ui_confirm": { "device.kbm": "key.e", "device.gamepad": "gamepad.south" },
+          "action.menu_pause": { "device.kbm": "key.escape", "device.gamepad": "gamepad.start" }
+        }
+      },
+      "steps": [
+        { "op": "rebind", "action": "action.camera_cycle", "device": "device.kbm", "token": "key.reserved_system" }
+      ],
+      "expected": {
+        "status": "rejected",
+        "errorCode": "err.invalid_input_token",
+        "messageKey": "ui.input.invalid_token",
+        "conflictResolution": "conflict.none",
+        "revisionDelta": 0,
+        "dirty": false,
+        "bindings": {
+          "action.move_forward": { "device.kbm": "key.w", "device.gamepad": "gamepad.left_stick_up" },
+          "action.jump": { "device.kbm": "key.space", "device.gamepad": "gamepad.south" },
+          "action.interact": { "device.kbm": "key.e", "device.gamepad": "gamepad.west" },
+          "action.camera_cycle": { "device.kbm": "key.v", "device.gamepad": "gamepad.right_stick_press" },
+          "action.ui_confirm": { "device.kbm": "key.e", "device.gamepad": "gamepad.south" },
+          "action.menu_pause": { "device.kbm": "key.escape", "device.gamepad": "gamepad.start" }
+        }
+      },
+      "invariants": ["inv.device_slot_isolation", "inv.all_required_actions_bound", "inv.atomic_rollback_on_failure"]
+    },
+    {
+      "id": "SC07",
+      "category": "reset_default",
+      "titleKey": "test.g078.sc07_single_action_reset_with_conflict",
+      "description": "單一動作還原預設並解決衝突：將 action.jump 還原為 key.space，與目前占用 key.space 的 action.camera_cycle 對調。",
+      "requirementRefs": ["REQ-01", "REQ-02"],
+      "assumptionRefs": ["ASM-01", "ASM-03"],
+      "preconditions": {
+        "revision": 3,
+        "dirty": true,
+        "lockedActions": ["action.menu_pause"],
+        "bindings": {
+          "action.move_forward": { "device.kbm": "key.w", "device.gamepad": "gamepad.left_stick_up" },
+          "action.jump": { "device.kbm": "key.r", "device.gamepad": "gamepad.south" },
+          "action.interact": { "device.kbm": "key.e", "device.gamepad": "gamepad.west" },
+          "action.camera_cycle": { "device.kbm": "key.space", "device.gamepad": "gamepad.right_stick_press" },
+          "action.ui_confirm": { "device.kbm": "key.e", "device.gamepad": "gamepad.south" },
+          "action.menu_pause": { "device.kbm": "key.escape", "device.gamepad": "gamepad.start" }
+        }
+      },
+      "steps": [
+        { "op": "reset_action", "action": "action.jump", "device": "device.kbm" }
+      ],
+      "expected": {
+        "status": "accepted",
+        "errorCode": null,
+        "messageKey": "ui.input.reset_action_swapped",
+        "conflictResolution": "conflict.swapped",
+        "revisionDelta": 1,
+        "dirty": true,
+        "bindings": {
+          "action.move_forward": { "device.kbm": "key.w", "device.gamepad": "gamepad.left_stick_up" },
+          "action.jump": { "device.kbm": "key.space", "device.gamepad": "gamepad.south" },
+          "action.interact": { "device.kbm": "key.e", "device.gamepad": "gamepad.west" },
+          "action.camera_cycle": { "device.kbm": "key.r", "device.gamepad": "gamepad.right_stick_press" },
+          "action.ui_confirm": { "device.kbm": "key.e", "device.gamepad": "gamepad.south" },
+          "action.menu_pause": { "device.kbm": "key.escape", "device.gamepad": "gamepad.start" }
+        }
+      },
+      "invariants": ["inv.no_duplicate_key_per_context_device", "inv.action_count_conserved", "inv.all_required_actions_bound", "inv.locked_actions_immutable"]
+    },
+    {
+      "id": "SC08",
+      "category": "reset_default",
+      "titleKey": "test.g078.sc08_full_profile_reset_default",
+      "description": "全部還原預設：鍵鼠與手把多處修改後執行 reset_all，所有裝置槽位完整還原為 defaultProfile 且 dirty 歸零。",
+      "requirementRefs": ["REQ-01", "REQ-02"],
+      "assumptionRefs": ["ASM-03"],
+      "preconditions": {
+        "revision": 5,
+        "dirty": true,
+        "lockedActions": ["action.menu_pause"],
+        "bindings": {
+          "action.move_forward": { "device.kbm": "key.space", "device.gamepad": "gamepad.left_stick_up" },
+          "action.jump": { "device.kbm": "key.w", "device.gamepad": "gamepad.south" },
+          "action.interact": { "device.kbm": "mouse.right", "device.gamepad": "gamepad.east" },
+          "action.camera_cycle": { "device.kbm": "key.v", "device.gamepad": "gamepad.right_stick_press" },
+          "action.ui_confirm": { "device.kbm": "key.e", "device.gamepad": "gamepad.south" },
+          "action.menu_pause": { "device.kbm": "key.escape", "device.gamepad": "gamepad.start" }
+        }
+      },
+      "steps": [
+        { "op": "reset_all" }
+      ],
+      "expected": {
+        "status": "accepted",
+        "errorCode": null,
+        "messageKey": "ui.input.reset_all_done",
+        "conflictResolution": "conflict.none",
+        "revisionDelta": 1,
+        "dirty": false,
+        "bindings": {
+          "action.move_forward": { "device.kbm": "key.w", "device.gamepad": "gamepad.left_stick_up" },
+          "action.jump": { "device.kbm": "key.space", "device.gamepad": "gamepad.south" },
+          "action.interact": { "device.kbm": "key.e", "device.gamepad": "gamepad.west" },
+          "action.camera_cycle": { "device.kbm": "key.v", "device.gamepad": "gamepad.right_stick_press" },
+          "action.ui_confirm": { "device.kbm": "key.e", "device.gamepad": "gamepad.south" },
+          "action.menu_pause": { "device.kbm": "key.escape", "device.gamepad": "gamepad.start" }
+        }
+      },
+      "invariants": ["inv.default_profile_immutable", "inv.no_duplicate_key_per_context_device", "inv.action_count_conserved", "inv.all_required_actions_bound", "inv.locked_actions_immutable"]
+    },
+    {
+      "id": "SC09",
+      "category": "replay",
+      "titleKey": "test.g078.sc09_deterministic_replay_and_idempotency",
+      "description": "確定性重播與冪等性：相同初始狀態連續重播 3 次（含手把重綁、重複同鍵冪等操作與鍵鼠衝突對調），結果快照完全一致。",
+      "requirementRefs": ["REQ-01", "REQ-02"],
+      "assumptionRefs": ["ASM-01", "ASM-04", "ASM-05"],
+      "replayRuns": 3,
+      "preconditions": {
+        "revision": 1,
+        "dirty": false,
+        "lockedActions": ["action.menu_pause"],
+        "bindings": {
+          "action.move_forward": { "device.kbm": "key.w", "device.gamepad": "gamepad.left_stick_up" },
+          "action.jump": { "device.kbm": "key.space", "device.gamepad": "gamepad.south" },
+          "action.interact": { "device.kbm": "key.e", "device.gamepad": "gamepad.west" },
+          "action.camera_cycle": { "device.kbm": "key.v", "device.gamepad": "gamepad.right_stick_press" },
+          "action.ui_confirm": { "device.kbm": "key.e", "device.gamepad": "gamepad.south" },
+          "action.menu_pause": { "device.kbm": "key.escape", "device.gamepad": "gamepad.start" }
+        }
+      },
+      "steps": [
+        { "op": "rebind", "action": "action.interact", "device": "device.gamepad", "token": "gamepad.east" },
+        { "op": "rebind", "action": "action.interact", "device": "device.gamepad", "token": "gamepad.east" },
+        { "op": "rebind", "action": "action.jump", "device": "device.kbm", "token": "key.v" }
+      ],
+      "expected": {
+        "status": "accepted",
+        "errorCode": null,
+        "messageKey": "ui.input.conflict_swapped",
+        "conflictResolution": "conflict.swapped",
+        "revisionDelta": 2,
+        "dirty": true,
+        "bindings": {
+          "action.move_forward": { "device.kbm": "key.w", "device.gamepad": "gamepad.left_stick_up" },
+          "action.jump": { "device.kbm": "key.v", "device.gamepad": "gamepad.south" },
+          "action.interact": { "device.kbm": "key.e", "device.gamepad": "gamepad.east" },
+          "action.camera_cycle": { "device.kbm": "key.space", "device.gamepad": "gamepad.right_stick_press" },
+          "action.ui_confirm": { "device.kbm": "key.e", "device.gamepad": "gamepad.south" },
+          "action.menu_pause": { "device.kbm": "key.escape", "device.gamepad": "gamepad.start" }
+        },
+        "replaySnapshots": [
+          {
+            "action.move_forward": { "device.kbm": "key.w", "device.gamepad": "gamepad.left_stick_up" },
+            "action.jump": { "device.kbm": "key.v", "device.gamepad": "gamepad.south" },
+            "action.interact": { "device.kbm": "key.e", "device.gamepad": "gamepad.east" },
+            "action.camera_cycle": { "device.kbm": "key.space", "device.gamepad": "gamepad.right_stick_press" },
+            "action.ui_confirm": { "device.kbm": "key.e", "device.gamepad": "gamepad.south" },
+            "action.menu_pause": { "device.kbm": "key.escape", "device.gamepad": "gamepad.start" }
+          },
+          {
+            "action.move_forward": { "device.kbm": "key.w", "device.gamepad": "gamepad.left_stick_up" },
+            "action.jump": { "device.kbm": "key.v", "device.gamepad": "gamepad.south" },
+            "action.interact": { "device.kbm": "key.e", "device.gamepad": "gamepad.east" },
+            "action.camera_cycle": { "device.kbm": "key.space", "device.gamepad": "gamepad.right_stick_press" },
+            "action.ui_confirm": { "device.kbm": "key.e", "device.gamepad": "gamepad.south" },
+            "action.menu_pause": { "device.kbm": "key.escape", "device.gamepad": "gamepad.start" }
+          },
+          {
+            "action.move_forward": { "device.kbm": "key.w", "device.gamepad": "gamepad.left_stick_up" },
+            "action.jump": { "device.kbm": "key.v", "device.gamepad": "gamepad.south" },
+            "action.interact": { "device.kbm": "key.e", "device.gamepad": "gamepad.east" },
+            "action.camera_cycle": { "device.kbm": "key.space", "device.gamepad": "gamepad.right_stick_press" },
+            "action.ui_confirm": { "device.kbm": "key.e", "device.gamepad": "gamepad.south" },
+            "action.menu_pause": { "device.kbm": "key.escape", "device.gamepad": "gamepad.start" }
+          }
+        ]
+      },
+      "invariants": ["inv.deterministic_replay", "inv.no_duplicate_key_per_context_device", "inv.action_count_conserved", "inv.device_slot_isolation"]
+    },
+    {
+      "id": "SC10",
+      "category": "conservation",
+      "titleKey": "test.g078.sc10_import_conservation",
+      "description": "狀態守恆與異常匯入回滾：匯入未知 schemaVersion（999）或含重複鍵位之損毀設定檔，必須拒絕並完整保留既有玩家鍵位。",
+      "requirementRefs": ["REQ-02", "REQ-03"],
+      "assumptionRefs": ["ASM-01"],
+      "preconditions": {
+        "revision": 4,
+        "dirty": true,
+        "lockedActions": ["action.menu_pause"],
+        "bindings": {
+          "action.move_forward": { "device.kbm": "key.w", "device.gamepad": "gamepad.left_stick_up" },
+          "action.jump": { "device.kbm": "key.space", "device.gamepad": "gamepad.south" },
+          "action.interact": { "device.kbm": "key.f", "device.gamepad": "gamepad.west" },
+          "action.camera_cycle": { "device.kbm": "key.v", "device.gamepad": "gamepad.right_stick_press" },
+          "action.ui_confirm": { "device.kbm": "key.e", "device.gamepad": "gamepad.south" },
+          "action.menu_pause": { "device.kbm": "key.escape", "device.gamepad": "gamepad.start" }
+        }
+      },
+      "steps": [
+        { "op": "import_profile", "payloadSchemaVersion": 999, "duplicateKeyDetected": true }
+      ],
+      "expected": {
+        "status": "rejected",
+        "errorCode": "err.invalid_profile_payload",
+        "messageKey": "ui.input.import_rejected",
+        "conflictResolution": "conflict.none",
+        "revisionDelta": 0,
+        "dirty": true,
+        "bindings": {
+          "action.move_forward": { "device.kbm": "key.w", "device.gamepad": "gamepad.left_stick_up" },
+          "action.jump": { "device.kbm": "key.space", "device.gamepad": "gamepad.south" },
+          "action.interact": { "device.kbm": "key.f", "device.gamepad": "gamepad.west" },
+          "action.camera_cycle": { "device.kbm": "key.v", "device.gamepad": "gamepad.right_stick_press" },
+          "action.ui_confirm": { "device.kbm": "key.e", "device.gamepad": "gamepad.south" },
+          "action.menu_pause": { "device.kbm": "key.escape", "device.gamepad": "gamepad.start" }
+        }
+      },
+      "invariants": ["inv.action_count_conserved", "inv.all_required_actions_bound", "inv.locked_actions_immutable", "inv.atomic_rollback_on_failure"]
+    }
+  ]
+}

@@ -9,6 +9,7 @@ public sealed class PadInput
     public Vector2 Move { get; private set; }
     public Vector2 Look { get; private set; }
     public bool Level { get; private set; }
+    public bool Sprint { get; private set; }
     public bool Smaller { get; private set; }
     public bool Larger { get; private set; }
     public bool Undo { get; private set; }
@@ -78,11 +79,12 @@ public sealed class PadInput
             Move = ApplyStick(g.ThumbLX, g.ThumbLY);
             Look = ApplyStick(g.ThumbRX, g.ThumbRY);
             Level = (pressed & 128) != 0;
+            Sprint = (mask & 256) != 0;
             Smaller = (pressed & 256) != 0;
             Larger = (pressed & 512) != 0;
             Undo = (pressed & 1024) != 0;
             Build = (pressed & 64) != 0;
-            Jump = (pressed & 1) != 0;
+            Jump = (mask & 1) != 0;
             ChangeView = (pressed & 2) != 0;
             Dig = (mask & 4) != 0;
             Place = (mask & 8) != 0;
@@ -98,7 +100,7 @@ public sealed class PadInput
     {
         Connected = false;
         Move = Look = Vector2.zero;
-        Level = Smaller = Larger = Undo = Build = Jump = ChangeView = Dig = Place = ReturnHome = Pause = false;
+        Sprint = Level = Smaller = Larger = Undo = Build = Jump = ChangeView = Dig = Place = ReturnHome = Pause = false;
 #if UNITY_STANDALONE_WIN || UNITY_EDITOR_WIN
         _activeIndex = -1;
         _prevMask = 0;

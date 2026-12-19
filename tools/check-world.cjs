@@ -16,3 +16,4 @@ for (const test of fs.readdirSync('tests/World').filter(x=>x.endsWith('Tests.cs'
   console.log('PASS',test);
 }
 for (const test of ['tests/ui/gather.cjs','tests/check.cjs']) execFileSync(process.execPath,[test],options);
+execFileSync(process.execPath,['tools/check-modules.cjs'],options);

@@ -1,0 +1,441 @@
+{
+  "schemaVersion": "1.0.0",
+  "proposalId": "G079",
+  "status": "candidate_proposal",
+  "integrationTarget": "none",
+  "titleKey": "proposal.g079.focus_graph.title",
+  "deterministicSeed": 2026079,
+  "parameters": {
+    "maxFocusStackDepth": 8,
+    "repeatInitialDelayMs": 350,
+    "repeatIntervalMs": 120,
+    "stickDeadzone": 0.35,
+    "maxSkipHopsPerInput": 16,
+    "wrapAroundDefault": false
+  },
+  "specificationRefs": [
+    {
+      "id": "spec.input.gamepad_kb_mouse",
+      "source": "context.approved_baseline",
+      "statement": "PC Unity 6 supports keyboard/mouse and gamepad input modes."
+    },
+    {
+      "id": "spec.g079.dialog_restore",
+      "source": "task.G079.acceptance",
+      "statement": "Closing a dialog restores the prior focus target or resolves a deterministic fallback."
+    },
+    {
+      "id": "spec.g079.skip_disabled",
+      "source": "task.G079.acceptance",
+      "statement": "Directional traversal skips disabled controls and lands on the next enabled target."
+    },
+    {
+      "id": "spec.ui.world_isolation",
+      "source": "agents.architecture",
+      "statement": "UI focus transitions must not mutate world inventory, durability, or energy resources."
+    }
+  ],
+  "candidateAssumptions": [
+    {
+      "id": "asm.focus.stack_lifo",
+      "pendingApproval": true,
+      "statement": "Modal dialogs push focus frames onto a bounded LIFO stack and pop on close."
+    },
+    {
+      "id": "asm.focus.fallback_policy",
+      "pendingApproval": true,
+      "statement": "When a saved focus target becomes disabled while a dialog is open, focus resolves to the scope fallbackId."
+    },
+    {
+      "id": "asm.focus.skip_no_wrap_stop",
+      "pendingApproval": true,
+      "statement": "When all targets along a direction are disabled and wrapAroundDefault is false, focus remains on the current node and reports err.focus.no_enabled_target."
+    },
+    {
+      "id": "asm.focus.pointer_handoff",
+      "pendingApproval": true,
+      "statement": "Returning from mouse hover to gamepad resumes traversal from the last hovered enabled node."
+    },
+    {
+      "id": "asm.focus.deadzone_gate",
+      "pendingApproval": true,
+      "statement": "Analog stick input with magnitude strictly below stickDeadzone is ignored."
+    }
+  ],
+  "scopes": {
+    "ui.scope.crafting_panel": {
+      "isModal": false,
+      "defaultFocusId": "ui.craft.slot_ore",
+      "fallbackId": "ui.craft.slot_ore",
+      "nodes": {
+        "ui.craft.slot_ore": {
+          "labelKey": "ui.label.craft.slot_ore",
+          "neighbors": {
+            "down": "ui.craft.btn_batch"
+          }
+        },
+        "ui.craft.btn_batch": {
+          "labelKey": "ui.label.craft.btn_batch",
+          "neighbors": {
+            "up": "ui.craft.slot_ore",
+            "down": "ui.craft.btn_repair"
+          }
+        },
+        "ui.craft.btn_repair": {
+          "labelKey": "ui.label.craft.btn_repair",
+          "neighbors": {
+            "up": "ui.craft.btn_batch",
+            "down": "ui.craft.btn_cancel"
+          }
+        },
+        "ui.craft.btn_cancel": {
+          "labelKey": "ui.label.craft.btn_cancel",
+          "neighbors": {
+            "up": "ui.craft.btn_repair"
+          }
+        }
+      }
+    },
+    "ui.scope.confirm_dialog": {
+      "isModal": true,
+      "defaultFocusId": "ui.dialog.confirm_ok",
+      "fallbackId": "ui.dialog.confirm_cancel",
+      "nodes": {
+        "ui.dialog.confirm_ok": {
+          "labelKey": "ui.label.dialog.confirm_ok",
+          "neighbors": {
+            "right": "ui.dialog.confirm_cancel"
+          }
+        },
+        "ui.dialog.confirm_cancel": {
+          "labelKey": "ui.label.dialog.confirm_cancel",
+          "neighbors": {
+            "left": "ui.dialog.confirm_ok"
+          }
+        }
+      }
+    },
+    "ui.scope.nested_energy_dialog": {
+      "isModal": true,
+      "defaultFocusId": "ui.dialog.energy_ack",
+      "fallbackId": "ui.dialog.energy_ack",
+      "nodes": {
+        "ui.dialog.energy_ack": {
+          "labelKey": "ui.label.dialog.energy_ack",
+          "neighbors": {}
+        }
+      }
+    }
+  },
+  "scenarios": [
+    {
+      "id": "vec.g079.01_skip_single_disabled",
+      "category": "happy_path",
+      "tags": ["skip_disabled"],
+      "specRefIds": ["spec.g079.skip_disabled", "spec.ui.world_isolation"],
+      "assumptionIds": [],
+      "precondition": {
+        "activeScopeId": "ui.scope.crafting_panel",
+        "activeFocusId": "ui.craft.slot_ore",
+        "inputMode": "gamepad",
+        "disabledNodeIds": ["ui.craft.btn_batch"],
+        "focusStack": [],
+        "worldSnapshot": { "item.ore": 24, "energy.grid": 100, "tool.pickaxe.durability": 12 }
+      },
+      "steps": [
+        { "action": "input.gamepad.dpad_down" }
+      ],
+      "expected": {
+        "status": "moved",
+        "activeScopeId": "ui.scope.crafting_panel",
+        "activeFocusId": "ui.craft.btn_repair",
+        "inputMode": "gamepad",
+        "skippedIds": ["ui.craft.btn_batch"],
+        "stackDepth": 0,
+        "worldSnapshot": { "item.ore": 24, "energy.grid": 100, "tool.pickaxe.durability": 12 }
+      },
+      "invariants": ["focusTargetEnabled", "focusStackBounded", "worldStateUnchanged"]
+    },
+    {
+      "id": "vec.g079.02_skip_consecutive_disabled_chain",
+      "category": "boundary",
+      "tags": ["skip_disabled", "boundary"],
+      "specRefIds": ["spec.g079.skip_disabled", "spec.ui.world_isolation"],
+      "assumptionIds": [],
+      "precondition": {
+        "activeScopeId": "ui.scope.crafting_panel",
+        "activeFocusId": "ui.craft.slot_ore",
+        "inputMode": "gamepad",
+        "disabledNodeIds": ["ui.craft.btn_batch", "ui.craft.btn_repair"],
+        "focusStack": [],
+        "worldSnapshot": { "item.ore": 10, "energy.grid": 0, "tool.pickaxe.durability": 1 }
+      },
+      "steps": [
+        { "action": "input.gamepad.dpad_down" }
+      ],
+      "expected": {
+        "status": "moved",
+        "activeScopeId": "ui.scope.crafting_panel",
+        "activeFocusId": "ui.craft.btn_cancel",
+        "inputMode": "gamepad",
+        "skippedIds": ["ui.craft.btn_batch", "ui.craft.btn_repair"],
+        "hopsUsed": 3,
+        "stackDepth": 0,
+        "worldSnapshot": { "item.ore": 10, "energy.grid": 0, "tool.pickaxe.durability": 1 }
+      },
+      "invariants": ["focusTargetEnabled", "noInfiniteLoop", "focusStackBounded", "worldStateUnchanged"]
+    },
+    {
+      "id": "vec.g079.03_all_targets_disabled_boundary",
+      "category": "boundary",
+      "tags": ["skip_disabled", "boundary", "failure"],
+      "specRefIds": ["spec.g079.skip_disabled", "spec.ui.world_isolation"],
+      "assumptionIds": ["asm.focus.skip_no_wrap_stop"],
+      "precondition": {
+        "activeScopeId": "ui.scope.crafting_panel",
+        "activeFocusId": "ui.craft.slot_ore",
+        "inputMode": "gamepad",
+        "disabledNodeIds": ["ui.craft.btn_batch", "ui.craft.btn_repair", "ui.craft.btn_cancel"],
+        "focusStack": [],
+        "worldSnapshot": { "item.ore": 5, "energy.grid": 0, "tool.pickaxe.durability": 0 }
+      },
+      "steps": [
+        { "action": "input.gamepad.dpad_down" }
+      ],
+      "expected": {
+        "status": "blocked_no_enabled_target",
+        "errorCode": "err.focus.no_enabled_target",
+        "activeScopeId": "ui.scope.crafting_panel",
+        "activeFocusId": "ui.craft.slot_ore",
+        "inputMode": "gamepad",
+        "skippedIds": ["ui.craft.btn_batch", "ui.craft.btn_repair", "ui.craft.btn_cancel"],
+        "stackDepth": 0,
+        "worldSnapshot": { "item.ore": 5, "energy.grid": 0, "tool.pickaxe.durability": 0 }
+      },
+      "invariants": ["focusTargetEnabled", "focusStackBounded", "worldStateUnchanged"]
+    },
+    {
+      "id": "vec.g079.04_dialog_open_and_close_restore",
+      "category": "happy_path",
+      "tags": ["dialog_restore", "conservation"],
+      "specRefIds": ["spec.g079.dialog_restore", "spec.ui.world_isolation"],
+      "assumptionIds": ["asm.focus.stack_lifo"],
+      "precondition": {
+        "activeScopeId": "ui.scope.crafting_panel",
+        "activeFocusId": "ui.craft.btn_batch",
+        "inputMode": "gamepad",
+        "disabledNodeIds": [],
+        "focusStack": [],
+        "worldSnapshot": { "item.ore": 32, "energy.grid": 80, "tool.pickaxe.durability": 20 }
+      },
+      "steps": [
+        { "action": "ui.event.open_dialog", "scopeId": "ui.scope.confirm_dialog" },
+        { "action": "input.gamepad.dpad_right" },
+        { "action": "ui.event.close_dialog", "reason": "cancel" }
+      ],
+      "expected": {
+        "status": "restored",
+        "activeScopeId": "ui.scope.crafting_panel",
+        "activeFocusId": "ui.craft.btn_batch",
+        "inputMode": "gamepad",
+        "restoredViaFallback": false,
+        "stackDepth": 0,
+        "worldSnapshot": { "item.ore": 32, "energy.grid": 80, "tool.pickaxe.durability": 20 }
+      },
+      "invariants": ["focusTargetEnabled", "focusStackBalanced", "focusStackBounded", "worldStateUnchanged"]
+    },
+    {
+      "id": "vec.g079.05_dialog_restore_when_origin_disabled",
+      "category": "failure",
+      "tags": ["dialog_restore", "skip_disabled", "failure"],
+      "specRefIds": ["spec.g079.dialog_restore", "spec.g079.skip_disabled", "spec.ui.world_isolation"],
+      "assumptionIds": ["asm.focus.stack_lifo", "asm.focus.fallback_policy"],
+      "precondition": {
+        "activeScopeId": "ui.scope.crafting_panel",
+        "activeFocusId": "ui.craft.btn_batch",
+        "inputMode": "gamepad",
+        "disabledNodeIds": [],
+        "focusStack": [],
+        "worldSnapshot": { "item.ore": 16, "energy.grid": 40, "tool.pickaxe.durability": 5 }
+      },
+      "steps": [
+        { "action": "ui.event.open_dialog", "scopeId": "ui.scope.confirm_dialog" },
+        { "action": "ui.event.node_state_changed", "nodeId": "ui.craft.btn_batch", "enabled": false, "cause": "energy_depleted" },
+        { "action": "ui.event.close_dialog", "reason": "confirm" }
+      ],
+      "expected": {
+        "status": "restored_fallback",
+        "activeScopeId": "ui.scope.crafting_panel",
+        "activeFocusId": "ui.craft.slot_ore",
+        "inputMode": "gamepad",
+        "restoredViaFallback": true,
+        "stackDepth": 0,
+        "worldSnapshot": { "item.ore": 16, "energy.grid": 40, "tool.pickaxe.durability": 5 }
+      },
+      "invariants": ["focusTargetEnabled", "focusStackBalanced", "focusStackBounded", "worldStateUnchanged"]
+    },
+    {
+      "id": "vec.g079.06_nested_dialog_lifo_conservation",
+      "category": "conservation",
+      "tags": ["dialog_restore", "conservation"],
+      "specRefIds": ["spec.g079.dialog_restore", "spec.ui.world_isolation"],
+      "assumptionIds": ["asm.focus.stack_lifo"],
+      "precondition": {
+        "activeScopeId": "ui.scope.crafting_panel",
+        "activeFocusId": "ui.craft.btn_repair",
+        "inputMode": "gamepad",
+        "disabledNodeIds": [],
+        "focusStack": [],
+        "worldSnapshot": { "item.ore": 8, "energy.grid": 50, "tool.pickaxe.durability": 3 }
+      },
+      "steps": [
+        { "action": "ui.event.open_dialog", "scopeId": "ui.scope.confirm_dialog" },
+        { "action": "input.gamepad.dpad_right" },
+        { "action": "ui.event.open_dialog", "scopeId": "ui.scope.nested_energy_dialog" },
+        { "action": "ui.event.close_dialog", "reason": "back" },
+        { "action": "ui.event.close_dialog", "reason": "cancel" }
+      ],
+      "expected": {
+        "status": "restored",
+        "activeScopeId": "ui.scope.crafting_panel",
+        "activeFocusId": "ui.craft.btn_repair",
+        "inputMode": "gamepad",
+        "peakStackDepth": 2,
+        "stackDepth": 0,
+        "worldSnapshot": { "item.ore": 8, "energy.grid": 50, "tool.pickaxe.durability": 3 }
+      },
+      "invariants": ["focusTargetEnabled", "focusStackBalanced", "focusStackBounded", "worldStateUnchanged"]
+    },
+    {
+      "id": "vec.g079.07_stack_overflow_failure",
+      "category": "failure",
+      "tags": ["boundary", "failure", "conservation"],
+      "specRefIds": ["spec.g079.dialog_restore", "spec.ui.world_isolation"],
+      "assumptionIds": ["asm.focus.stack_lifo"],
+      "precondition": {
+        "activeScopeId": "ui.scope.confirm_dialog",
+        "activeFocusId": "ui.dialog.confirm_ok",
+        "inputMode": "gamepad",
+        "disabledNodeIds": [],
+        "focusStack": [
+          { "scopeId": "ui.scope.crafting_panel", "focusId": "ui.craft.slot_ore" },
+          { "scopeId": "ui.scope.confirm_dialog", "focusId": "ui.dialog.confirm_ok" },
+          { "scopeId": "ui.scope.confirm_dialog", "focusId": "ui.dialog.confirm_cancel" },
+          { "scopeId": "ui.scope.confirm_dialog", "focusId": "ui.dialog.confirm_ok" },
+          { "scopeId": "ui.scope.confirm_dialog", "focusId": "ui.dialog.confirm_cancel" },
+          { "scopeId": "ui.scope.confirm_dialog", "focusId": "ui.dialog.confirm_ok" },
+          { "scopeId": "ui.scope.confirm_dialog", "focusId": "ui.dialog.confirm_cancel" },
+          { "scopeId": "ui.scope.confirm_dialog", "focusId": "ui.dialog.confirm_ok" }
+        ],
+        "worldSnapshot": { "item.ore": 12, "energy.grid": 60, "tool.pickaxe.durability": 9 }
+      },
+      "steps": [
+        { "action": "ui.event.open_dialog", "scopeId": "ui.scope.nested_energy_dialog" }
+      ],
+      "expected": {
+        "status": "rejected",
+        "errorCode": "err.focus.stack_depth_exceeded",
+        "activeScopeId": "ui.scope.confirm_dialog",
+        "activeFocusId": "ui.dialog.confirm_ok",
+        "inputMode": "gamepad",
+        "stackDepth": 8,
+        "worldSnapshot": { "item.ore": 12, "energy.grid": 60, "tool.pickaxe.durability": 9 }
+      },
+      "invariants": ["focusTargetEnabled", "focusStackBounded", "worldStateUnchanged"]
+    },
+    {
+      "id": "vec.g079.08_deterministic_replay_sequence",
+      "category": "replay",
+      "tags": ["replay", "dialog_restore", "skip_disabled"],
+      "specRefIds": ["spec.g079.dialog_restore", "spec.g079.skip_disabled", "spec.ui.world_isolation"],
+      "assumptionIds": ["asm.focus.stack_lifo"],
+      "replay": {
+        "seed": 2026079,
+        "runs": 2,
+        "requireIdenticalTrace": true,
+        "expectedFocusTrace": ["ui.craft.btn_repair", "ui.dialog.confirm_ok", "ui.craft.btn_repair", "ui.craft.slot_ore"]
+      },
+      "precondition": {
+        "activeScopeId": "ui.scope.crafting_panel",
+        "activeFocusId": "ui.craft.slot_ore",
+        "inputMode": "gamepad",
+        "disabledNodeIds": ["ui.craft.btn_batch"],
+        "focusStack": [],
+        "worldSnapshot": { "item.ore": 20, "energy.grid": 75, "tool.pickaxe.durability": 15 }
+      },
+      "steps": [
+        { "action": "input.gamepad.dpad_down" },
+        { "action": "ui.event.open_dialog", "scopeId": "ui.scope.confirm_dialog" },
+        { "action": "ui.event.close_dialog", "reason": "cancel" },
+        { "action": "input.gamepad.dpad_up" }
+      ],
+      "expected": {
+        "status": "replay_matched",
+        "activeScopeId": "ui.scope.crafting_panel",
+        "activeFocusId": "ui.craft.slot_ore",
+        "inputMode": "gamepad",
+        "stackDepth": 0,
+        "worldSnapshot": { "item.ore": 20, "energy.grid": 75, "tool.pickaxe.durability": 15 }
+      },
+      "invariants": ["deterministicReplay", "focusTargetEnabled", "focusStackBalanced", "focusStackBounded", "worldStateUnchanged"]
+    },
+    {
+      "id": "vec.g079.09_analog_deadzone_and_input_switch",
+      "category": "boundary",
+      "tags": ["boundary", "conservation"],
+      "specRefIds": ["spec.input.gamepad_kb_mouse", "spec.ui.world_isolation"],
+      "assumptionIds": ["asm.focus.deadzone_gate", "asm.focus.pointer_handoff"],
+      "precondition": {
+        "activeScopeId": "ui.scope.crafting_panel",
+        "activeFocusId": "ui.craft.slot_ore",
+        "inputMode": "gamepad",
+        "disabledNodeIds": [],
+        "focusStack": [],
+        "worldSnapshot": { "item.ore": 40, "energy.grid": 90, "tool.pickaxe.durability": 18 }
+      },
+      "steps": [
+        { "action": "input.gamepad.left_stick", "x": 0, "y": -0.34 },
+        { "action": "input.mouse.hover", "nodeId": "ui.craft.btn_cancel" },
+        { "action": "input.gamepad.dpad_up" }
+      ],
+      "expected": {
+        "status": "moved",
+        "activeScopeId": "ui.scope.crafting_panel",
+        "activeFocusId": "ui.craft.btn_repair",
+        "inputMode": "gamepad",
+        "ignoredInputs": 1,
+        "stackDepth": 0,
+        "worldSnapshot": { "item.ore": 40, "energy.grid": 90, "tool.pickaxe.durability": 18 }
+      },
+      "invariants": ["focusTargetEnabled", "focusStackBounded", "worldStateUnchanged"]
+    },
+    {
+      "id": "vec.g079.10_close_dialog_empty_stack_failure",
+      "category": "failure",
+      "tags": ["failure", "conservation"],
+      "specRefIds": ["spec.g079.dialog_restore", "spec.ui.world_isolation"],
+      "assumptionIds": ["asm.focus.stack_lifo"],
+      "precondition": {
+        "activeScopeId": "ui.scope.crafting_panel",
+        "activeFocusId": "ui.craft.slot_ore",
+        "inputMode": "gamepad",
+        "disabledNodeIds": [],
+        "focusStack": [],
+        "worldSnapshot": { "item.ore": 14, "energy.grid": 55, "tool.pickaxe.durability": 11 }
+      },
+      "steps": [
+        { "action": "ui.event.close_dialog", "reason": "spurious_cancel" }
+      ],
+      "expected": {
+        "status": "rejected",
+        "errorCode": "err.focus.empty_stack",
+        "activeScopeId": "ui.scope.crafting_panel",
+        "activeFocusId": "ui.craft.slot_ore",
+        "inputMode": "gamepad",
+        "stackDepth": 0,
+        "worldSnapshot": { "item.ore": 14, "energy.grid": 55, "tool.pickaxe.durability": 11 }
+      },
+      "invariants": ["focusTargetEnabled", "focusStackBounded", "worldStateUnchanged"]
+    }
+  ]
+}

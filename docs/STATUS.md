@@ -52,3 +52,6 @@ Codex 於 ai/codex/C005 自 26380ee 建立。已驗證世界測試與 Windows GR
 
 ## C007 ｜ P1 採集背包試玩
 基準 cd74540，ai/codex/C007。已盤點 G006–G080 共 75 份，見 Gemini-review.md。採用 G010 的 Inventory 與配套測試，僅使用固定材料定義。詳見 P1.md。Unity 試玩 Trial-7UuFMh 通過 CONTACT_PASS、PACK_PASS、GRID_PASS，另檢視 preview.png 材料列。尚需真人試玩及手把驗證。原派工時段到期，不自動續跑。單次 Gemini 片段複核見 local/review-C007.txt。前兩項多格和覆蓋疑慮由既有前置條件擋下並補測。第三項異常中斷風險，Set 對有效固定陣列沒有正常業務拒絕路徑，資源耗盡等致命例外不保證記憶體交易復原，檔案以校驗、暫存及前版備援保護。
+
+## C008 ｜ 2026-12-20
+基準 4b5f92c。G006–G080 初審結果見 Review75.md，後續 G081 起仍由獨立佇列處理。G015 修正重力與側流順序，G030 修正測試短路。C008 首次打包遺漏 Rebuild，已還原並重新打包。Unity Trial-0Qudqx 通過 CONTACT_PASS、PACK_PASS、CAMP_PASS、GRID_PASS，已檢查預覽圖。Gemini 單次覆核床位存讀及落點，未指出重大缺陷。真人遊玩、手把、效能基準、死亡與合成尚待驗收。先做庫存帳本遷移，接著串 G011 與 G052。

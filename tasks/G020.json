@@ -1,0 +1,21 @@
+{
+  "id": "G020",
+  "title": "裝置切換提示 · 模組",
+  "provider": "gemini",
+  "goal": "裝置切換提示。用 C#5 純函數或狀態機實作候選模組，給公開 API 及另一個含 static int Main 的可編譯測試檔，總長 180 行內",
+  "files": [
+    "proposals/G020/PromptSwitch.cs",
+    "proposals/G020/PromptSwitchTests.cs"
+  ],
+  "depends": [
+    "D002"
+  ],
+  "context": "重點為搖桿漂移不得搶走鍵鼠提示。獨立候選設計，未經核准不得定為正式規則。PC Unity 6，地形區塊32格，y向上，第一、第三、俯瞰，鍵鼠手把。無強制主線與期限，死亡背包可回收，耐久零消失，材料設備能源齊可即時批量製作。數值參數化。",
+  "constraints": "只回傳兩個新檔 unified diff，C# 限標準庫 namespace StarGate.Proposals.G020，Node 只讀自己的 JSON。不可使用工具、讀寫工作區、連網、外部程式、原生調用、付費、呼叫其他代理。資料自足。不得假稱實測。",
+  "expected": "可單獨驗證的兩份補丁、執行方式、限制、待核對的設計假設。",
+  "acceptance": [
+    "測邊界、正常、錯誤恢復與重複輸入，不可溢位或失敗後部分寫入",
+    "搖桿漂移不得搶走鍵鼠提示",
+    "不接入主分支，清楚分離候選規則與既有需求"
+  ]
+}

@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs'), path=require('node:path'), cp=require('node:child_process');
-const root=path.resolve(__dirname,'..'), local=path.join(root,'local'), model='gemini-4-neon-low';
+const root=path.resolve(__dirname,'..'), local=path.join(root,'local'), model='gemini-4-neon-medium';
 function check(v,e){if(!v)throw Error(e)}
 function validate(t,id){
  check(/^[A-Z]\d{3}$/.test(id)&&t.id===id,'TASK_ID');
@@ -11,11 +11,18 @@ function validate(t,id){
  const prompt='只輸出文字審查或待審補丁，不執行工具、不讀寫磁碟。報告修改內容、測試結果、已知問題、未完成項。任務如下：\n'+JSON.stringify(t);
  check(prompt.length<5600&&!/(?:AIza[\w-]{30}|Bearer\s+\S+|PRIVATE KEY|api[_-]?key\s*[:=])/i.test(prompt),'CONTEXT_REJECTED');return prompt
 }
-function quota(s){
+function quota(s,wave=false){
  let rows=s.split(/\r?\n/).map(x=>x.split('\t')).filter(x=>x[0]==='Gemini Models');
  for(const key of ['Weekly','Five Hour']){
   const match=rows.filter(x=>x[1]===key+' Limit Remaining');
-  check(match.length===1&&/^\d+%$/.test(match[0][2])&&parseInt(match[0][2])>=15&&parseInt(match[0][2])<=100,'NO_VERIFIED_QUOTA');
+  const floor=wave && key==='Five Hour' ? 1 : 15;
+  check(match.length===1&&/^\d+%$/.test(match[0][2])&&parseInt(match[0][2])>=floor&&parseInt(match[0][2])<=100,'NO_VERIFIED_QUOTA');
+  if(wave && key==='Five Hour'){
+    const limit=Number(process.env.STUDIO_DEADLINE);
+    const reset=Date.parse(match[0][3]);
+    check(Number.isFinite(limit)&&Date.now()+240000<limit&&limit<=Date.now()+18000000,'WINDOW_CHANGED');
+    if(Number.isFinite(reset))check(reset>Date.now()+240000,'RESET_PENDING');
+  }
  }
  return rows
 }
@@ -32,7 +39,8 @@ function gemini(prompt,log){
  check(run(exe,['login','--status'],env).includes('Google OAuth'),'OAUTH_REQUIRED');
  const cfg=path.join(root,'tools','no-credit.json');
  check(JSON.stringify(JSON.parse(fs.readFileSync(cfg,'utf8')))==='{"useG1Credits":false}','CREDIT_GUARD');
- log.quota=quota(JSON.parse(run(exe,['usage','--json'],env)).response);
+ const wave=Number(log.id.slice(1))>=18 && Number(log.id.slice(1))<=197 && log.id[0]==='G';
+ log.quota=quota(JSON.parse(run(exe,['usage','--json'],env)).response,wave);
  log.modelRequested=model;
  const raw=run(exe,['--no-server','--settings',cfg,'--mode','plan','--sandbox','--disable-slash-commands','--model',model,'--print-timeout','150s','--output-format','json','-p',prompt],env,175000);
  const res=JSON.parse(raw);

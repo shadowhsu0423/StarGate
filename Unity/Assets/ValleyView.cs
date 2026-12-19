@@ -6,6 +6,7 @@ using System.Globalization;
 
 public sealed class ValleyView : MonoBehaviour
 {
+    public Shader terrainShader;
     const int Side = ChunkAddress.Size;
     const int Terrain = 1 << 8;
     static readonly Vector3Int[] Normals = {
@@ -34,11 +35,11 @@ public sealed class ValleyView : MonoBehaviour
 
     Material Paint(string hex)
     {
-        var mat = new Material(Shader.Find("Standard"));
+        var mat = new Material(terrainShader);
         mat.color = new Color32(byte.Parse(hex.Substring(0,2), NumberStyles.HexNumber),
             byte.Parse(hex.Substring(2,2), NumberStyles.HexNumber),
             byte.Parse(hex.Substring(4,2), NumberStyles.HexNumber),255);
-        mat.SetFloat("_Glossiness", .08f);
+        if (mat.HasProperty("_Glossiness")) mat.SetFloat("_Glossiness", .08f);
         return mat;
     }
 

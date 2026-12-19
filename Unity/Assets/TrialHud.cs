@@ -9,7 +9,7 @@ public sealed class TrialHud
     private Font font;
     private GUIStyle titleStyle, bodyStyle, centerTitleStyle, centerBodyStyle;
 
-    public void Draw(bool chinese, bool pad, bool playing, int view, int edits, string notice, bool linked, int loads)
+    public void Draw(bool chinese, bool pad, bool playing, int view, int edits, string notice, bool linked, int loads, StarGate.World.FieldPack pack, byte selected)
     {
         EnsureInit();
         if(Event.current.type==EventType.KeyDown && Event.current.keyCode==KeyCode.F1)
@@ -39,6 +39,28 @@ public sealed class TrialHud
                 string simple=notice;
                 DrawPanel(new Rect(18,18,310,36));
                 GUI.Label(new Rect(30,22,294,28),simple,titleStyle);
+            }
+            if(pack!=null&&view!=2)
+            {
+                float left=(w-416)*.5f;
+                DrawPanel(new Rect(left,h-124,416,52));
+                string[] names=chinese?new[]{"","泥土","砂岩","赤木","青晶"}:new[]{"","Soil","Stone","Wood","Jade"};
+                for(byte i=1;i<=4;i++)
+                {
+                    float x=left+(i-1)*104;
+                    if(selected==i)
+                    {
+                        GUI.color=new Color(.95f,.73f,.27f,.25f);
+                        GUI.DrawTexture(new Rect(x,h-122,104,48),Texture2D.whiteTexture);
+                        GUI.color=Color.white;
+                    }
+                    GUI.Label(new Rect(x,h-116,104,34),names[i]+"  "+pack.Count(i),centerBodyStyle);
+                }
+                if(help)
+                {
+                    DrawPanel(new Rect(left,h-164,416,38));
+                    GUI.Label(new Rect(left,h-160,416,30),(chinese?"格數 ":"Slots ")+pack.Slots+"/8    "+(pack.Grams/1000f).ToString("0.0")+" / 40 kg",centerBodyStyle);
+                }
             }
             if(help)DrawControls(w, h, chinese, pad, view != 2);
             else
@@ -109,7 +131,7 @@ public sealed class TrialHud
     }
     private void DrawControls(float w, float h, bool chinese, bool pad, bool canEdit)
     {
-        Rect box = new Rect((w - 860f) * 0.5f, h - 76f, 860f, 60f);
+        Rect box = new Rect((w - 860f) * 0.5f, h - 66f, 860f, 60f);
         DrawPanel(box);
         string line1 = pad
             ? (canEdit ? (chinese ? "雙桿移動轉向  A 跳  Y 視角  Back 回家  按住 RT 挖  LT 放  Start 暫停" : "Sticks Move/Aim  A Jump  Y View  Back Home  Hold RT to Dig  LT Place  Start Pause")

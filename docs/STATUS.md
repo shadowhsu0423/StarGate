@@ -49,3 +49,6 @@ Codex 於 ai/codex/C005 自 26380ee 建立。已驗證世界測試與 Windows GR
 
 ## C006 ｜ 固定格距與挖放
 本人確認 D/B/B/C，詳見 GDD A09。自 941fd83 分出 ai/codex/C006，Unity 仍保留 C005 原始格資料結構，但玩家只用固定整格。取消平面投射與目標框，保留中央準星。按住逐格挖掘，接面、角色、遮擋、距離逐次檢查。覆蓋率見 BlockWorkTests、ValleyView.CheckScene 及 P0。Windows Trial-XB7TnW 通過 CONTACT_PASS、GRID_PASS、check-world.cjs 與獨立敲擊畫面檢查。早期 Trial-zY7YUC 的裂紋著色器編譯失敗，請勿用該包。實體手把、聲音聽感與長時間遊玩待驗。尚未完成建築零件、居民施工、用途辨識、完整支撐模擬及工具系統。未新增訂閱或付費服務。
+
+## C007 ｜ P1 採集背包試玩
+基準 cd74540，ai/codex/C007。已盤點 G006–G080 共 75 份，見 Gemini-review.md。採用 G010 的 Inventory 與配套測試，僅使用固定材料定義。詳見 P1.md。Unity 試玩 Trial-7UuFMh 通過 CONTACT_PASS、PACK_PASS、GRID_PASS，另檢視 preview.png 材料列。尚需真人試玩及手把驗證。原派工時段到期，不自動續跑。單次 Gemini 片段複核見 local/review-C007.txt。前兩項多格和覆蓋疑慮由既有前置條件擋下並補測。第三項異常中斷風險，Set 對有效固定陣列沒有正常業務拒絕路徑，資源耗盡等致命例外不保證記憶體交易復原，檔案以校驗、暫存及前版備援保護。

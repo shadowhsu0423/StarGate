@@ -30,7 +30,7 @@ public sealed class ValleyView : MonoBehaviour
         notice = chinese ? zh : en;
         until = Time.unscaledTime + 3;
     }
-    string SavePath { get { return Path.Combine(Application.persistentDataPath, "vale-contact-f1.dat"); } }
+    string SavePath { get { return Path.Combine(Application.persistentDataPath, world.Pack==null?"vale-contact-f1.dat":"vale-gather-p1.dat"); } }
 
     Material Paint(string hex)
     {
@@ -47,7 +47,7 @@ public sealed class ValleyView : MonoBehaviour
         Application.targetFrameRate = 90;
         if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-trialCheck") >= 0)
             Application.runInBackground = true;
-        world = new ValeGrid();
+        world = new ValeGrid(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-freeBuild")<0);
         surface = new Material(landscape);
         ferry=new SkyFerry(Paint("EAA74D"),Paint("25E7D2"),Paint("FF6950"));
         trees=new[]{Paint("67432E"),Paint("175252"),Paint("49836A"),Paint("CC6132"),Paint("FFA644")};
@@ -137,6 +137,22 @@ public sealed class ValleyView : MonoBehaviour
         Debug.Log("CONTACT_PASS reach air wall actor release hold");
         Vector3 probe=new Vector3(16.05f,40,12.06f);
         RaycastHit hitTest;
+        if(world.Pack==null||world.Pack.Count(2)!=5)throw new System.Exception("Recovered block");
+        for(int i=0;i<9;i++)Act(down,testHead,true,false,.05f);
+        if(world.Pack.Count(1)!=1||world.Block(16,11,12)!=0)throw new System.Exception("Harvest");
+        material=1;
+        Act(down,testHead,false,true,.02f);
+        // The bottom of a fresh pit can be outside arm's reach. Step closer.
+        if(world.Pack.Count(1)!=0)
+        {
+            var close=new Vector3(16.5f,14.55f,11.5f);
+            Act(new Ray(close,new Vector3(16.5f,11,12.5f)-close),close,false,true,.02f);
+        }
+        if(world.Pack.Count(1)!=0||world.Block(16,11,12)!=1)throw new System.Exception("Replant");
+        Debug.Log("PACK_PASS mined soil, recovered sandstone, rebuilt ground");
+        CancelAction();
+        world=new ValeGrid();
+        Reload();
         for(int s=1;s<=32;s*=2)
         {
             if(!world.Edit(128,96-s,96,s,0))throw new System.Exception("Dig "+s);
@@ -304,6 +320,11 @@ public sealed class ValleyView : MonoBehaviour
         int layer=dest.x*normal.x+dest.y*normal.y+dest.z*normal.z;
         if(laying&&(normal!=firstNormal||layer!=firstLayer))return false;
         if(new Bounds((Vector3)dest+Vector3.one*.5f,Vector3.one*.998f).Intersects(actor.bounds))return false;
+        if(world.Pack!=null&&world.Pack.Count(material)==0)
+        {
+            Tell("材料用完了，先採集或換材料","Empty stack. Gather or switch material.");
+            return false;
+        }
         if(!BlockWork.Attach(world,anchor.x,anchor.y,anchor.z,normal.x,normal.y,normal.z,material,laying))return false;
         firstLayer=layer;
         firstNormal=normal;
@@ -327,6 +348,11 @@ public sealed class ValleyView : MonoBehaviour
         byte mat=world.Block(a.x,a.y,a.z);
         float prior=work.Progress;
         bool broken=work.Mine(world,a.x,a.y,a.z,dt);
+        if(!broken&&prior>0&&work.Progress==0&&world.Pack!=null&&world.LastError!=InventoryError.None)
+        {
+            if(world.LastError==InventoryError.Overweight)Tell("負重已滿，先用掉一些材料","Too heavy. Build to free weight.");
+            else Tell("背包格數已滿，先用掉一些材料","No free slots. Use some materials.");
+        }
         if(broken||work.Strike)effects.Hit(hit.point,hit.normal,mat,broken);
         if(broken){effects.Clear();Changed(a);return;}
         if(work.Progress==0){effects.Clear();return;}
@@ -403,8 +429,8 @@ public sealed class ValleyView : MonoBehaviour
         if (actor.transform.position.y < -4 || Input.GetKeyDown(KeyCode.R) || pad.ReturnHome) Spawn();
         try
         {
-            if (Input.GetKeyDown(KeyCode.F5)) { world.Save(SavePath); Tell("地形已儲存","Terrain saved"); }
-            if (Input.GetKeyDown(KeyCode.F9)) { world = ValeGrid.Load(SavePath); Reload(); Tell("已讀取地形","Terrain restored"); }
+            if (Input.GetKeyDown(KeyCode.F5)) { world.Save(SavePath); Tell("已儲存","Terrain saved"); }
+            if (Input.GetKeyDown(KeyCode.F9)) { world = ValeGrid.Load(SavePath); Reload(); Tell("已讀取存檔","Terrain restored"); }
         }
         catch (FileNotFoundException) { Tell("還沒有存檔","No save yet"); }
         catch (System.Exception e) { Debug.LogWarning(e.Message); Tell("存讀失敗，請查看紀錄","Save or load failed"); }
@@ -415,6 +441,6 @@ public sealed class ValleyView : MonoBehaviour
     void OnGUI()
     {
         bool active=previewStrike||Cursor.lockState==CursorLockMode.Locked;
-        hud.Draw(chinese,pad.Connected,active,view,world.Count,Time.unscaledTime<until?notice:active?Label():"",ferry.Linked,ferry.Loads);
+        hud.Draw(chinese,pad.Connected,active,view,world.Count,Time.unscaledTime<until?notice:active?Label():"",ferry.Linked,ferry.Loads,world.Pack,material);
     }
 }

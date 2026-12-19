@@ -18,7 +18,11 @@ namespace StarGate.World
         public static int X(int k){return k/32%96-32;}
         public static int Z(int k){return k/3072-32;}
         public static bool Dock(int x,int y,int z){return (x==13||x==19)&&y==12&&z==12;}
-        public ValeGrid()
+        const int FieldMagic=0x50410101;
+        readonly List<FieldPack> packHistory=new List<FieldPack>();
+        public FieldPack Pack {get;private set;}
+        public InventoryError LastError {get;private set;}
+        public ValeGrid(bool gather=false)
         {
             var hills=new Highlands();
             for(int z=-32;z<64;z++)
@@ -28,6 +32,22 @@ namespace StarGate.World
                 int height=12+(int)Math.Round(hills.Sample(x,12,z)*blend);
                 for(int y=0;y<height;y++)cells[Key(x,y,z)]=1;
                 if(Dock(x,12,z))cells[Key(x,12,z)]=4;
+            }
+            if(gather)
+            {
+                Pack=new FieldPack(FieldPack.Starter());
+                // Sandstone shelves under the meadow, with jade seams and timber caches.
+                for(int x=-32;x<64;x++)
+                for(int z=-32;z<64;z++)
+                for(int y=1;y<=10;y++)
+                    if(cells[Key(x,y,z)]==1)cells[Key(x,y,z)]=(byte)(((x*17+z*31+y*7)&31)==0?4:2);
+                for(int i=0;i<5;i++)
+                {
+                    cells[Key(11+i%3,12,14+i/3)]=2;
+                    cells[Key(20+i%3,12,14+i/3)]=3;
+                }
+                cells[Key(12,13,14)]=4;
+                cells[Key(21,13,14)]=3;
             }
             initial=(byte[])cells.Clone();
         }
@@ -69,6 +89,8 @@ namespace StarGate.World
         // A stroke fills empty space only. Snapshots remain immutable for undo.
         public bool Edit(int x,int y,int z,int s,byte material,int shape=0,int turn=0,byte[] stamp=null,bool join=false)
         {
+            LastError=InventoryError.None;
+            if(Pack!=null&&(s!=8||shape!=0||stamp!=null))return false;
             if(!Valid(x,y,z,s)||material>4||shape<0||shape>2)return false;
             if(stamp!=null&&(stamp.Length!=s*s*s||Array.Exists(stamp,b=>b>4)))return false;
             var writes=new Dictionary<int,byte[]>();
@@ -99,7 +121,17 @@ namespace StarGate.World
                 data[Index(x+i,y+j,z+k)]=b;
             }
             if(writes.Count==0)return false;
-            if(!join||history.Count==0)history.Add(new Dictionary<int,byte[]>());
+            bool start=!join||history.Count==0;
+            if(Pack!=null)
+            {
+                FieldPack next;
+                LastError=Pack.Transfer(material==0?Block(x>>3,y>>3,z>>3):material,material==0,out next);
+                if(LastError!=InventoryError.None)return false;
+                if(start)packHistory.Add(Pack);
+                if(packHistory.Count>24)packHistory.RemoveAt(0);
+                Pack=next;
+            }
+            if(start)history.Add(new Dictionary<int,byte[]>());
             if(history.Count>24)history.RemoveAt(0);
             var undo=history[history.Count-1];
             foreach(var pair in writes)
@@ -112,6 +144,12 @@ namespace StarGate.World
         public IEnumerable<int> Undo()
         {
             if(history.Count==0)return new int[0];
+            if(Pack!=null)
+            {
+                Pack=packHistory[history.Count-1];
+                packHistory.RemoveAt(history.Count-1);
+                LastError=InventoryError.None;
+            }
             var last=history[history.Count-1];
             history.RemoveAt(history.Count-1);
             foreach(var p in last)Set(p.Key,p.Value);
@@ -151,7 +189,7 @@ namespace StarGate.World
             using(var m=new MemoryStream())
             using(var w=new BinaryWriter(m))
             {
-                w.Write(Magic);w.Write(Count);
+                w.Write(Pack==null?Magic:FieldMagic);w.Write(Count);
                 foreach(int k in changed)
                 {
                     w.Write(k);w.Write(cells[k]);
@@ -168,10 +206,13 @@ namespace StarGate.World
         public static ValeGrid Load(string path)
         {
             if(new FileInfo(path).Length>SaveEnvelope.MaxPayloadBytes+36)throw new InvalidDataException();
-            var grid=new ValeGrid();
+            ValeGrid grid;
             using(var r=new BinaryReader(new MemoryStream(SaveEnvelope.Unwrap(File.ReadAllBytes(path)))))
             {
-                if(r.ReadInt32()!=Magic)throw new InvalidDataException();
+                int version=r.ReadInt32();
+                if(version!=Magic&&version!=FieldMagic)throw new InvalidDataException();
+                grid=new ValeGrid(version==FieldMagic);
+                int[] amounts=FieldPack.Starter();
                 int count=r.ReadInt32();
                 if(count<0||count>grid.cells.Length)throw new InvalidDataException();
                 for(int i=0;i<count;i++)
@@ -180,9 +221,18 @@ namespace StarGate.World
                     if(k<0||k>=grid.cells.Length||k%32==0||Dock(X(k),k%32,Z(k))||grid.changed.Contains(k))throw new InvalidDataException();
                     var data=b==Mixed?r.ReadBytes(512):new byte[]{b};
                     if((b==Mixed&&data.Length!=512)||Array.Exists(data,v=>v>4))throw new InvalidDataException();
+                    if(grid.Pack!=null)
+                    {
+                        // The world delta is the inventory ledger. No second file can drift.
+                        if(b==Mixed)throw new InvalidDataException();
+                        byte original=grid.initial[k];
+                        if(original!=0)amounts[original]++;
+                        if(b!=0)amounts[b]--;
+                    }
                     grid.Set(k,data);
                     if(!grid.changed.Contains(k))throw new InvalidDataException();
                 }
+                if(grid.Pack!=null)grid.Pack=new FieldPack(amounts);
                 if(r.BaseStream.Position!=r.BaseStream.Length)throw new InvalidDataException();
             }
             return grid;

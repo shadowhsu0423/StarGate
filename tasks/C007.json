@@ -1,0 +1,28 @@
+{
+  "id": "C007",
+  "provider": "codex",
+  "depends": [
+    "C006"
+  ],
+  "goal": "P1 採集入袋與建造消耗",
+  "context": "GDD A04 A05，整合 Gemini G010 堆疊判定。",
+  "constraints": "獨立世界與存檔，不改舊模式，材料守恆",
+  "expected": "Windows 可玩採集循環及存讀",
+  "files": [
+    "src/World/Inventory.cs",
+    "src/World/FieldPack.cs",
+    "src/World/ValeGrid.cs",
+    "Unity/Assets/ValleyView.cs",
+    "Unity/Assets/TrialHud.cs",
+    "tests/World/FieldPackTests.cs",
+    "docs/STATUS.md",
+    "docs/P1.md",
+    "docs/Gemini-review.md",
+    "tests/World/InventoryRulesTests.cs"
+  ],
+  "acceptance": [
+    "採集、扣料、容量拒絕、撤銷與讀檔不複製",
+    "舊存檔回歸",
+    "Windows 實際碰撞測試"
+  ]
+}

@@ -16,9 +16,11 @@ Shader "StarGate/Highland"
                 float3 worldPos : TEXCOORD0;
                 float3 normal : TEXCOORD1;
                 UNITY_FOG_COORDS(2)
+                float4 tint : COLOR;
             };
-            output vert(appdata_base v) {
+            output vert(appdata_full v) {
                 output o;
+                o.tint=v.color;
                 o.pos=UnityObjectToClipPos(v.vertex);
                 o.worldPos=mul(unity_ObjectToWorld,v.vertex).xyz;
                 o.normal=UnityObjectToWorldNormal(v.normal);
@@ -45,6 +47,7 @@ Shader "StarGate/Highland"
                 stone*=.92+.08*sin(i.worldPos.y*5+grain*4);
                 float3 meadow=lerp(float3(.105,.35,.28),float3(.83,.78,.32),smoothstep(.22,.89,grain));
                 float3 color=lerp(stone,meadow,grass);
+                color=lerp(color,i.tint.rgb*(.84+.26*grain),i.tint.a);
                 color*=float3(.53,.62,.69)+float3(.73,.59,.40)*saturate(dot(n,normalize(float3(.58,.69,-.45))));
                 color*=lerp(.5,1,smoothstep(1,11,i.worldPos.y));
                 fixed4 result=fixed4(color,1);

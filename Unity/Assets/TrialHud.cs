@@ -9,7 +9,7 @@ public sealed class TrialHud
     private Font font;
     private GUIStyle titleStyle, bodyStyle, centerTitleStyle, centerBodyStyle;
 
-    public void Draw(bool chinese, bool pad, bool playing, int view, int edits, string notice)
+    public void Draw(bool chinese, bool pad, bool playing, int view, int edits, string notice, bool linked, int loads)
     {
         EnsureInit();
         float scale = Mathf.Clamp(Mathf.Min(Screen.width / 1280f, Screen.height / 720f), 0.75f, 3f);
@@ -21,6 +21,11 @@ public sealed class TrialHud
         {
             if (!playing) { DrawPausePrompt(w, h, chinese, pad, notice); return; }
             DrawStatus(chinese, view, edits, notice);
+            Rect route=new Rect(w-412,16,396,62);
+            DrawPanel(route);
+            GUI.Label(new Rect(route.x+12,22,376,24), (chinese?"花渡  /  已送達 ":"Bloom Ferry  /  Delivered ")+loads,titleStyle);
+            GUI.Label(new Rect(route.x+12,48,376,24),linked?(chinese?"運輸中  ·  每趟綻開兩片花瓣":"In transit  /  Two petals per load"):
+                (chinese?"自由挑戰  ·  用 1 m 整格建材接通青色雙台，留空上方":"Optional  /  Join jade pads with 1m decks, clear above"),bodyStyle);
             DrawControls(w, h, chinese, pad, view != 2);
             if (view != 2)
             {
@@ -65,10 +70,10 @@ public sealed class TrialHud
         float bh = hasNotice ? 148f : 120f;
         Rect box = new Rect((w - 520f) * 0.5f, (h - bh) * 0.5f, 520f, bh);
         DrawPanel(box);
-        GUI.Label(new Rect(box.x, box.y + 14f, box.width, 32f), chinese ? "霧嶺谷　／　混合地形試作" : "Mist Vale   /   Terrain trial", centerTitleStyle);
+        GUI.Label(new Rect(box.x, box.y + 14f, box.width, 32f), chinese ? "霧嶺谷　／　花渡" : "Mist Vale   /   Bloom Ferry", centerTitleStyle);
         string start = pad ? (chinese ? "按 Start 開始與暫停" : "Press Start to Play / Pause") : (chinese ? "點擊畫面開始｜Esc 釋放滑鼠" : "Click to Start | Esc to Release");
         GUI.Label(new Rect(box.x, box.y + 52f, box.width, 26f), start, centerBodyStyle);
-        GUI.Label(new Rect(box.x, box.y + 82f, box.width, 24f), chinese ? "B 鍵或手把 X 切換填土／地基   F5 儲存   F9 讀取   F2 語言" : "B / Pad X  Soil or base    F5 Save    F9 Load    F2 Language", centerBodyStyle);
+        GUI.Label(new Rect(box.x, box.y + 82f, box.width, 24f), chinese ? "滾輪換材質   Shift＋滾輪調尺寸   F5 存   F9 讀   F2 語言" : "Wheel Material   Shift Size   F5 Save   F9 Load   F2 Language", centerBodyStyle);
         if (hasNotice) GUI.Label(new Rect(box.x, box.y + 112f, box.width, 24f), notice, centerBodyStyle);
     }
     private void DrawStatus(bool chinese, int view, int edits, string notice)
@@ -90,6 +95,9 @@ public sealed class TrialHud
             : (canEdit ? (chinese ? "WASD 移動  滑鼠瞄準  空白跳  V 視角  R 回家  左鍵挖  右鍵放  Esc 釋放" : "WASD Move  Mouse Aim  Space Jump  V View  R Home  LMB Dig  RMB Place  Esc Release")
                        : (chinese ? "WASD 移動  滑鼠瞄準  空白跳  V 視角  R 回家  Esc 釋放" : "WASD Move  Mouse Aim  Space Jump  V View  R Home  Esc Release"));
         GUI.Label(new Rect(box.x + 10f, box.y + 6f, box.width - 20f, 24f), line1, centerBodyStyle);
-        GUI.Label(new Rect(box.x + 10f, box.y + 32f, box.width - 20f, 24f), chinese ? "B 鍵或手把 X 切換填土／地基   F5 儲存   F9 讀取   F2 語言" : "B / Pad X  Soil or base    F5 Save    F9 Load    F2 Language", centerBodyStyle);
+        GUI.Label(new Rect(box.x + 10f, box.y + 32f, box.width - 20f, 24f), pad ?
+            (chinese?"X 材質   B 形狀   LB/RB 尺寸   十字左 復原":"X Material   B Shape   LB/RB Size   D-left Undo"):
+            (chinese?"滾輪 材質   Shift＋滾輪 尺寸   Q 形狀   F 旋轉   C 複製   T 修邊   Ctrl+Z 復原   F5 存   F9 讀":
+            "Wheel Material   Shift Size   Q Shape   F Rotate   C Copy   T Trim   Ctrl+Z Undo   F5 Save   F9 Load"),centerBodyStyle);
     }
 }

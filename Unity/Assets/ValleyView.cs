@@ -10,17 +10,17 @@ public sealed class ValleyView : MonoBehaviour
     public Shader landscape;
     const int Ground=1<<8, Terrain=Ground|(1<<9);
     readonly Dictionary<Vector2Int, MeshFilter> chunks=new Dictionary<Vector2Int, MeshFilter>();
-    readonly Dictionary<int, GameObject> slabs=new Dictionary<int, GameObject>();
-    Material surface,stone;
+    SkyFerry ferry;
+    Material surface;
     Material[] trees;
-    Highlands world;
-    bool building;
+    ValeGrid world;
+
     Camera eye;
     CharacterController actor;
     GameObject avatar;
     readonly PadInput pad = new PadInput();
     int view;
-    float yaw, pitch = 9, fall;
+    float yaw, pitch = 21, fall;
     readonly TrialHud hud = new TrialHud();
     bool chinese = true;
     string notice = "";
@@ -30,7 +30,7 @@ public sealed class ValleyView : MonoBehaviour
         notice = chinese ? zh : en;
         until = Time.unscaledTime + 3;
     }
-    string SavePath { get { return Path.Combine(Application.persistentDataPath, "highlands-c1.dat"); } }
+    string SavePath { get { return Path.Combine(Application.persistentDataPath, "vale-grid-e1.dat"); } }
 
     Material Paint(string hex)
     {
@@ -47,9 +47,9 @@ public sealed class ValleyView : MonoBehaviour
         Application.targetFrameRate = 90;
         if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-trialCheck") >= 0)
             Application.runInBackground = true;
-        world = new Highlands();
+        world = new ValeGrid();
         surface = new Material(landscape);
-        stone = Paint("D6AE73");
+        ferry=new SkyFerry(Paint("EAA74D"),Paint("25E7D2"),Paint("FF6950"));
         trees=new[]{Paint("67432E"),Paint("175252"),Paint("49836A"),Paint("CC6132"),Paint("FFA644")};
         Landmarks.Arch(Paint("D88B35"),Paint("12DFC1"));
         var sun = new GameObject("Dawn").AddComponent<Light>();
@@ -83,13 +83,15 @@ public sealed class ValleyView : MonoBehaviour
         PositionCamera();
         if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-trialCheck") >= 0)
             StartCoroutine(CheckScene());
+        else if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-previewGrid")>=0)
+            StartCoroutine(Preview());
     }
 
     System.Collections.IEnumerator CheckScene()
     {
         // Dedicated run in a new process. No input injection or access to player saves.
         yield return null;
-        Debug.Log("Starting hybrid checks");
+        Debug.Log("Starting grid checks");
         Physics.SyncTransforms();
         int casts = 0;
         foreach (int x in new int[]{ -32, -1, 0, 31, 32, 63 })
@@ -105,32 +107,49 @@ public sealed class ValleyView : MonoBehaviour
         view=0;
         actor.Move(Vector3.down);
         if(!actor.isGrounded) throw new System.Exception("Spawn");
-        Vector3 probe=new Vector3(32.05f,40,32.06f);
-        RaycastHit before,after;
-        if(!Physics.Raycast(probe,Vector3.down,out before,45,Ground))throw new System.Exception("Seam");
-        Brush(before.point,false);
-        if(!Physics.Raycast(probe,Vector3.down,out after,45,Ground)||after.point.y>=before.point.y-.6f)
-            throw new System.Exception("Excavation");
-        Brush(before.point,true);
-        if(!Physics.Raycast(probe,Vector3.down,out after,45,Ground)||after.point.y<=before.point.y)
-            throw new System.Exception("Fill");
-        if(!Tile(new Vector3Int(31,29,32),true))throw new System.Exception("Grid");
-        Physics.SyncTransforms();
-        if(!Physics.Raycast(new Vector3(31.5f,35,32.5f),Vector3.down,out after,6,Terrain)
-            || Mathf.Abs(after.point.y-30)>.01f)throw new System.Exception("Foundation");
-        Tile(new Vector3Int(31,29,32),false);
-        Physics.SyncTransforms();
-        if(Physics.Raycast(new Vector3(31.5f,35,32.5f),Vector3.down,6,Terrain))
-            throw new System.Exception("Stale collision");
-        Debug.Log("HYBRID_PASS casts="+casts+" chunks="+chunks.Count+" dig fill grid");
+        Vector3 probe=new Vector3(16.05f,40,12.06f);
+        RaycastHit hitTest;
+        for(int s=1;s<=32;s*=2)
+        {
+            if(!world.Edit(128,96-s,96,s,0))throw new System.Exception("Dig "+s);
+            Rebuild(0,0);
+            if(!Physics.Raycast(probe,Vector3.down,out hitTest,45,Ground)||Mathf.Abs(hitTest.point.y-(12-s/8f))>.01f)
+                throw new System.Exception("Dig collision "+s);
+            world.Undo();
+        }
+        for(int i=14;i<19;i++)world.Edit(i*8,96,96,8,2);
+        Rebuild(0,0);
+        if(!Physics.Raycast(probe,Vector3.down,out hitTest,45,Ground)||Mathf.Abs(hitTest.point.y-13)>.01f)
+            throw new System.Exception("Bridge collision");
+        ferry.Connect(world.Route());
+        ferry.Tick(2.6f);
+        if(ferry.Loads!=1)throw new System.Exception("Delivery");
+        world.Edit(128,96,96,8,0);
+        ferry.Connect(world.Route());
+        if(ferry.Linked)throw new System.Exception("Broken path");
+        world.Undo();
+        if(world.Route().Count!=7)throw new System.Exception("Undo");
+        Debug.Log("GRID_PASS casts="+casts+" chunks="+chunks.Count+" sizes=6 ferry undo");
         Application.Quit(0);
+    }
+
+    System.Collections.IEnumerator Preview()
+    {
+        Application.runInBackground=true;
+        yield return new WaitForSecondsRealtime(3);
+        yield return new WaitForEndOfFrame();
+        var image=new Texture2D(Screen.width,Screen.height,TextureFormat.RGB24,false);
+        image.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);
+        File.WriteAllBytes(Path.Combine(Application.dataPath,"..","preview.png"),image.EncodeToPNG());
+        Destroy(image);
+        if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-previewOnly")>=0)Application.Quit(0);
     }
 
     void Reload()
     {
-        foreach(var tile in slabs.Values){tile.SetActive(false);Destroy(tile);}
-        slabs.Clear();
-        foreach(int k in world.Tiles)ShowTile(k);
+        dragging=false;
+        ferry.Reset();
+        ferry.Connect(world.Route());
         for(int x=-1;x<=1;x++)
             for(int z=-1;z<=1;z++)Rebuild(x,z);
         Physics.SyncTransforms();
@@ -163,7 +182,7 @@ public sealed class ValleyView : MonoBehaviour
             chunks.Add(key,filter);
         }
         Mesh old=filter.sharedMesh;
-        filter.sharedMesh=new HighlandMesh().Build(world,cx,cz);
+        filter.sharedMesh=new ValeMesh().Build(world,cx,cz,Soft);
         filter.GetComponent<MeshCollider>().sharedMesh=filter.sharedMesh;
         if(old)Destroy(old);
         MeshFilter forest;
@@ -180,34 +199,6 @@ public sealed class ValleyView : MonoBehaviour
         if(previous)Destroy(previous);
     }
 
-    void Brush(Vector3 center,bool fill)
-    {
-        if(!world.Brush(center.x,center.y,center.z,fill))return;
-        // Rebuild a halo so neighbouring normals also use the new samples.
-        for(int x=Mathf.FloorToInt((center.x-4)/32);x<=Mathf.FloorToInt((center.x+4)/32);x++)
-        for(int z=Mathf.FloorToInt((center.z-4)/32);z<=Mathf.FloorToInt((center.z+4)/32);z++)Rebuild(x,z);
-        Physics.SyncTransforms();
-    }
-
-    void ShowTile(int key)
-    {
-        var tile=GameObject.CreatePrimitive(PrimitiveType.Cube);
-        tile.name="Sandstone";
-        tile.layer=9;
-        tile.transform.position=new Vector3(Highlands.X(key)+.5f,Highlands.Y(key)+.5f,Highlands.Z(key)+.5f);
-        tile.GetComponent<Renderer>().sharedMaterial=stone;
-        slabs.Add(key,tile);
-    }
-
-    bool Tile(Vector3Int p,bool place)
-    {
-        if(!world.Tile(p.x,p.y,p.z,place))return false;
-        int key=Highlands.Key(p.x,p.y,p.z);
-        if(place)ShowTile(key);
-        else{slabs[key].SetActive(false);Destroy(slabs[key]);slabs.Remove(key);}
-        return true;
-    }
-
     void PositionCamera()
     {
         var head = actor.transform.position + Vector3.up * 1.55f;
@@ -221,31 +212,113 @@ public sealed class ValleyView : MonoBehaviour
         eye.transform.SetPositionAndRotation(head + back*distance,rotation);
     }
 
-    void Edit(bool place)
+    readonly GridGuide guide=new GridGuide();
+    int power=3,shape,turn;
+    byte material=2;
+    byte[] stamp;
+    bool natural=true,aim,dragging,placing,joined;
+    Plane plane;
+    Vector3 axis;
+    Vector3Int dig,put,last;
+    int Size {get{return 1<<power;}}
+    bool Soft {get{return natural&&power>=3;}}
+    Vector3 Center(Vector3Int p){return ((Vector3)p+Vector3.one*(Size*.5f))/8;}
+    bool Allowed(Vector3Int p)
     {
-        RaycastHit hit;
-        if (!Physics.Raycast(eye.transform.position,eye.transform.forward,out hit,10,Terrain)) return;
-        Vector3 head = actor.transform.position + Vector3.up * 1.55f;
-        if ((hit.point-head).sqrMagnitude > 36 || Physics.Linecast(head,hit.point+hit.normal*.02f,Terrain)) return;
-        bool slab=hit.collider.gameObject.layer==9;
-        if(!place && slab)
+        return ValeGrid.Valid(p.x,p.y,p.z,Size)&&
+            !new Bounds(Center(p),Vector3.one*(Size/8f-.005f)).Intersects(actor.bounds);
+    }
+    void Mark(HashSet<Vector2Int> dirty,int x,int z)
+    {
+        for(int i=(x-2)>>5;i<=(x+2)>>5;i++)
+        for(int j=(z-2)>>5;j<=(z+2)>>5;j++)dirty.Add(new Vector2Int(i,j));
+    }
+    void Refresh(HashSet<Vector2Int> dirty)
+    {
+        foreach(var c in dirty)Rebuild(c.x,c.y);
+        Physics.SyncTransforms();
+        ferry.Connect(world.Route());
+    }
+    void Controls()
+    {
+        bool soft=Soft;
+        int scroll=System.Math.Sign(Input.mouseScrollDelta.y);
+        bool shift=Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift);
+        int resize=pad.Larger?1:pad.Smaller?-1:shift?scroll:0;
+        if(resize!=0){power=Mathf.Clamp(power+resize,0,5);stamp=null;dragging=false;}
+        if(pad.Build||(!shift&&scroll!=0))
         {
-            if(Tile(Vector3Int.FloorToInt(hit.collider.transform.position),false)) Tell("拆除地基","Removed foundation");
+            material=(byte)(1+(material+3+(pad.Build?1:scroll))%4);
+            stamp=null;
+        }
+        if(Input.GetKeyDown(KeyCode.Q)||pad.Level){shape=(shape+1)%3;stamp=null;}
+        if(Input.GetKeyDown(KeyCode.F))turn=(turn+1)%4;
+        if(Input.GetKeyDown(KeyCode.T))natural=!natural;
+        if(Soft!=soft)for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)Rebuild(i,j);
+        if(pad.Undo||(Input.GetKeyDown(KeyCode.Z)&&(Input.GetKey(KeyCode.LeftControl)||Input.GetKey(KeyCode.RightControl))))
+        {
+            dragging=false;
+            var dirty=new HashSet<Vector2Int>();
+            foreach(int k in world.Undo())Mark(dirty,ValeGrid.X(k),ValeGrid.Z(k));
+            Refresh(dirty);return;
+        }
+        Ray ray=new Ray(eye.transform.position,eye.transform.forward);
+        Vector3 head=actor.transform.position+Vector3.up*1.55f;
+        if(dragging&&!Input.GetMouseButton(placing?1:0))dragging=false;
+        aim=false;
+        Vector3 point;
+        if(dragging)
+        {
+            float distance;
+            if(!plane.Raycast(ray,out distance))return;
+            point=ray.GetPoint(distance);
+        }
+        else
+        {
+            RaycastHit hit;
+            if(!Physics.Raycast(ray,out hit,12,Terrain))return;
+            point=hit.point;
+            Vector3 n=hit.normal;
+            axis=Mathf.Abs(n.y)>.6f?Vector3.up*Mathf.Sign(n.y):
+                Mathf.Abs(n.x)>Mathf.Abs(n.z)?Vector3.right*Mathf.Sign(n.x):Vector3.forward*Mathf.Sign(n.z);
+            if(Physics.Linecast(head,point+n*.01f,Terrain))return;
+        }
+        if((point-head).sqrMagnitude>49)return;
+        aim=true;
+        dig=Vector3Int.FloorToInt((point-axis*.002f)*(8f/Size))*Size;
+        put=dig+Vector3Int.RoundToInt(axis)*Size;
+        if(Input.GetKeyDown(KeyCode.C))
+        {
+            stamp=world.Copy(dig.x,dig.y,dig.z,Size);turn=0;
+            if(stamp!=null)Tell("已複製選區，右鍵貼上","Copied, right click to stamp");
             return;
         }
-        if(place && building)
+        if(!dragging)
         {
-            var p=Vector3Int.FloorToInt(hit.point+hit.normal*.03f);
-            if(!slab && hit.normal.y>.5f)p.y=Mathf.RoundToInt(hit.point.y);
-            var bounds=new Bounds((Vector3)p+Vector3.one*.5f,Vector3.one*.998f);
-            if(bounds.Intersects(actor.bounds)||!Tile(p,true)){Tell("無法放置","Cannot place");return;}
-            Tell("地基已對齊格線","Foundation snapped");
-            return;
+            if(!Input.GetMouseButtonDown(0)&&!Input.GetMouseButtonDown(1)&&!pad.Dig&&!pad.Place)return;
+            placing=Input.GetMouseButtonDown(1)||pad.Place;
+            dragging=Input.GetMouseButtonDown(placing?1:0);
+            plane=new Plane(axis,point);
+            joined=false;
         }
-        if(slab)return;
-        var center=hit.point-hit.normal*(place?.52f:.25f);
-        if(place && actor.bounds.SqrDistance(center)<3.4f){Tell("請退後再填土","Step back to fill");return;}
-        Brush(center,place);
+        var p=placing?put:dig;
+        if(joined&&last==p)return;
+        if(placing&&!Allowed(p))return;
+        if(!world.Edit(p.x,p.y,p.z,Size,placing?material:(byte)0,shape,turn,placing?stamp:null,joined))return;
+        last=p;
+        joined=true;
+        var updates=new HashSet<Vector2Int>();
+        Mark(updates,p.x>>3,p.z>>3);
+        Mark(updates,(p.x+Size-1)>>3,(p.z+Size-1)>>3);
+        Refresh(updates);
+    }
+
+    string Label()
+    {
+        string[] mats=chinese?new[]{"","土","砂岩","赤木","青晶"}:new[]{"","Earth","Stone","Wood","Jade"};
+        string[] forms=chinese?new[]{"整格","半格","階梯"}:new[]{"Full","Half","Steps"};
+        string selection=stamp!=null?(chinese?"複製":"Stamp"):mats[material]+" "+forms[shape];
+        return selection+"  "+(Size/8f)+" m  "+turn*90+"°  "+(Soft?(chinese?"自然":"Soft"):(chinese?"直角":"Sharp"));
     }
 
     void Update()
@@ -254,6 +327,7 @@ public sealed class ValleyView : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.F2)) { chinese = !chinese; notice = ""; }
         if (Input.GetKeyDown(KeyCode.Escape) || (pad.Pause && Cursor.lockState == CursorLockMode.Locked))
         {
+            dragging=false;
             Cursor.lockState = CursorLockMode.None;
             Tell("暫停","Paused");
             return;
@@ -264,7 +338,7 @@ public sealed class ValleyView : MonoBehaviour
             return;
         }
         if (Input.GetKeyDown(KeyCode.V) || pad.ChangeView) view = (view+1)%3;
-        if(Input.GetKeyDown(KeyCode.B)||pad.Build)building=!building;
+        ferry.Tick(Time.deltaTime);
         yaw += Input.GetAxisRaw("Mouse X") * 2 + pad.Look.x * 135 * Time.deltaTime;
         pitch = Mathf.Clamp(pitch - Input.GetAxisRaw("Mouse Y") * 2 - pad.Look.y * 110 * Time.deltaTime,-80,85);
         Vector3 move = new Vector3(Input.GetAxisRaw("Horizontal")+pad.Move.x,0,Input.GetAxisRaw("Vertical")+pad.Move.y);
@@ -276,18 +350,22 @@ public sealed class ValleyView : MonoBehaviour
         try
         {
             if (Input.GetKeyDown(KeyCode.F5)) { world.Save(SavePath); Tell("地形已儲存","Terrain saved"); }
-            if (Input.GetKeyDown(KeyCode.F9)) { world = Highlands.Load(SavePath); Reload(); Tell("已讀取地形","Terrain restored"); }
+            if (Input.GetKeyDown(KeyCode.F9)) { world = ValeGrid.Load(SavePath); Reload(); Tell("已讀取地形","Terrain restored"); }
         }
         catch (FileNotFoundException) { Tell("還沒有存檔","No save yet"); }
         catch (System.Exception e) { Debug.LogWarning(e.Message); Tell("存讀失敗，請查看紀錄","Save or load failed"); }
         PositionCamera();
-        if (view != 2 && (Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1) || pad.Dig || pad.Place))
-            Edit(Input.GetMouseButtonDown(1) || pad.Place);
+        if(view!=2)Controls();else dragging=aim=false;
     }
 
     void OnGUI()
     {
-        hud.Draw(chinese,pad.Connected,Cursor.lockState == CursorLockMode.Locked,view,world.Count,
-            Time.unscaledTime < until ? notice : (building ? (chinese?"格線地基":"Grid foundation") : (chinese?"平滑填土":"Shape soil")));
+        bool active=Cursor.lockState==CursorLockMode.Locked;
+        if(active&&aim&&view!=2)
+        {
+            if(!dragging||!placing)guide.Draw(eye,Center(dig),Size/8f,new Color(1,.78f,.32f,.65f));
+            if(!dragging||placing)guide.Draw(eye,Center(put),Size/8f,Allowed(put)?new Color(.25f,1,.85f,.84f):Color.red);
+        }
+        hud.Draw(chinese,pad.Connected,active,view,world.Count,Time.unscaledTime<until?notice:Label(),ferry.Linked,ferry.Loads);
     }
 }

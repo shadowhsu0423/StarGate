@@ -1,0 +1,32 @@
+{
+  "id": "C005",
+  "provider": "codex",
+  "goal": "E 建造手感與花渡物流試驗",
+  "context": "保留精準挖放，玩家作品能影響世界，避免套用模組拼裝式設計",
+  "depends": [
+    "C003"
+  ],
+  "files": [
+    "src/World/ValeGrid.cs",
+    "tests/World/ValeGridTests.cs",
+    "Unity/Assets/ValeMesh.cs",
+    "Unity/Assets/GridGuide.cs",
+    "Unity/Assets/SkyFerry.cs",
+    "Unity/Assets/Highland.shader",
+    "Unity/Assets/PadInput.cs",
+    "Unity/Assets/ValleyView.cs",
+    "Unity/Assets/TrialHud.cs",
+    "Unity/Packages/manifest.json",
+    "docs/GDD.md",
+    "docs/STATUS.md",
+    "docs/P0.md"
+  ],
+  "constraints": "新分支、獨立存檔、保留 C、交通為可選實驗",
+  "expected": "Windows 試玩與測試結果",
+  "acceptance": [
+    "六種格距碰撞",
+    "運輸斷路及繞行",
+    "存檔、備援、復原與複製",
+    "不將試驗當定案"
+  ]
+}

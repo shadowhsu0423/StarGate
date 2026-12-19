@@ -1,0 +1,191 @@
+using System;
+using System.IO;
+using System.Collections.Generic;
+namespace StarGate.World
+{
+    // 8 samples per metre in each axis. Only subdivided metres need a full array.
+    public sealed class ValeGrid
+    {
+        const int Magic=0x45470101;
+        public const byte Mixed=255;
+        readonly byte[] cells=new byte[96*96*32];
+        readonly Dictionary<int,byte[]> details=new Dictionary<int,byte[]>();
+        readonly HashSet<int> changed=new HashSet<int>();
+        readonly List<Dictionary<int,byte[]>> history=new List<Dictionary<int,byte[]>>();
+        readonly byte[] initial;
+        public int Count { get{return changed.Count;} }
+        public static int Key(int x,int y,int z){return ((z+32)*96+x+32)*32+y;}
+        public static int X(int k){return k/32%96-32;}
+        public static int Z(int k){return k/3072-32;}
+        public static bool Dock(int x,int y,int z){return (x==13||x==19)&&y==12&&z==12;}
+        public ValeGrid()
+        {
+            var hills=new Highlands();
+            for(int z=-32;z<64;z++)
+            for(int x=-32;x<64;x++)
+            {
+                double blend=Math.Min(1,Math.Max(0,(Math.Max(Math.Abs(x-16),Math.Abs(z-11))-7)*.2));
+                int height=12+(int)Math.Round(hills.Sample(x,12,z)*blend);
+                for(int y=0;y<height;y++)cells[Key(x,y,z)]=1;
+                if(Dock(x,12,z))cells[Key(x,12,z)]=4;
+            }
+            initial=(byte[])cells.Clone();
+        }
+        public byte Block(int x,int y,int z)
+        {
+            return x< -32||z< -32||x>=64||z>=64||y<0||y>=32?(byte)0:cells[Key(x,y,z)];
+        }
+        static int Index(int x,int y,int z){return (x&7)+8*(z&7)+64*(y&7);}
+        public byte Read(int x,int y,int z)
+        {
+            byte b=Block(x>>3,y>>3,z>>3);
+            return b==Mixed?details[Key(x>>3,y>>3,z>>3)][Index(x,y,z)]:b;
+        }
+        byte[] Snapshot(int k){return cells[k]==Mixed?details[k]:new byte[]{cells[k]};}
+        void Set(int k,byte[] data)
+        {
+            byte b=data[0];
+            for(int j=1;j<data.Length;j++)if(data[j]!=b){b=Mixed;break;}
+            if(b==Mixed)details[k]=data;else details.Remove(k);
+            cells[k]=b;
+            if(initial[k]!=b)changed.Add(k);else changed.Remove(k);
+        }
+        public static bool Valid(int x,int y,int z,int s)
+        {
+            if(s<1||s>32||(s&(s-1))!=0||x< -256||x>512-s||z< -256||z>512-s||y<8||y>256-s)return false;
+            if(x%s!=0||y%s!=0||z%s!=0)return false;
+            for(int i=x>>3;i<=(x+s-1)>>3;i++)
+            for(int j=y>>3;j<=(y+s-1)>>3;j++)
+            for(int k=z>>3;k<=(z+s-1)>>3;k++)if(Dock(i,j,k))return false;
+            return true;
+        }
+        public byte[] Copy(int x,int y,int z,int s)
+        {
+            if(!Valid(x,y,z,s))return null;
+            var result=new byte[s*s*s];
+            for(int n=0;n<result.Length;n++)result[n]=Read(x+n%s,y+n/s/s,z+n/s%s);
+            return result;
+        }
+        // A stroke fills empty space only. Snapshots remain immutable for undo.
+        public bool Edit(int x,int y,int z,int s,byte material,int shape=0,int turn=0,byte[] stamp=null,bool join=false)
+        {
+            if(!Valid(x,y,z,s)||material>4||shape<0||shape>2)return false;
+            if(stamp!=null&&(stamp.Length!=s*s*s||Array.Exists(stamp,b=>b>4)))return false;
+            var writes=new Dictionary<int,byte[]>();
+            for(int j=0;j<s;j++)
+            for(int k=0;k<s;k++)
+            for(int i=0;i<s;i++)
+            {
+                int a=i,c=k;
+                for(int t=0;t<(turn&3);t++){int tmp=a;a=c;c=s-1-tmp;}
+                byte b=material;
+                if(material!=0)
+                {
+                    if(Read(x+i,y+j,z+k)!=0)continue;
+                    if(stamp!=null)b=stamp[(j*s+c)*s+a];
+                    else if((shape==1&&j*2>=s)||(shape==2&&j>c))continue;
+                    if(b==0)continue;
+                }
+                else if(Read(x+i,y+j,z+k)==0)continue;
+                int key=Key((x+i)>>3,(y+j)>>3,(z+k)>>3);
+                byte[] data;
+                if(!writes.TryGetValue(key,out data))
+                {
+                    data=new byte[512];
+                    if(cells[key]==Mixed)details[key].CopyTo(data,0);
+                    else if(cells[key]!=0)for(int h=0;h<512;h++)data[h]=cells[key];
+                    writes.Add(key,data);
+                }
+                data[Index(x+i,y+j,z+k)]=b;
+            }
+            if(writes.Count==0)return false;
+            if(!join||history.Count==0)history.Add(new Dictionary<int,byte[]>());
+            if(history.Count>24)history.RemoveAt(0);
+            var undo=history[history.Count-1];
+            foreach(var pair in writes)
+            {
+                if(!undo.ContainsKey(pair.Key))undo.Add(pair.Key,Snapshot(pair.Key));
+                Set(pair.Key,pair.Value);
+            }
+            return true;
+        }
+        public IEnumerable<int> Undo()
+        {
+            if(history.Count==0)return new int[0];
+            var last=history[history.Count-1];
+            history.RemoveAt(history.Count-1);
+            foreach(var p in last)Set(p.Key,p.Value);
+            return last.Keys;
+        }
+        // Courier needs a full deck and one metre of air above it.
+        public List<int> Route()
+        {
+            int home=Key(13,12,12),goal=Key(19,12,12);
+            var parent=new Dictionary<int,int>();
+            var queue=new Queue<int>();
+            var path=new List<int>();
+            if(Block(13,13,12)!=0)return path;
+            queue.Enqueue(home);parent[home]=-1;
+            int[] steps={32,-32,3072,-3072};
+            while(queue.Count>0)
+            {
+                int k=queue.Dequeue();
+                if(k==goal)
+                {
+                    for(;k>=0;k=parent[k])path.Add(k);
+                    path.Reverse();break;
+                }
+                foreach(int d in steps)
+                {
+                    int n=k+d;
+                    if(n<0||n>=cells.Length||Math.Abs(X(n)-X(k))>1||parent.ContainsKey(n))continue;
+                    if(cells[n]<2||cells[n]>4||cells[n+1]!=0)continue;
+                    parent[n]=k;queue.Enqueue(n);
+                }
+            }
+            return path;
+        }
+        public void Save(string path)
+        {
+            string tmp=path+"."+Guid.NewGuid().ToString("N")+".tmp";
+            using(var m=new MemoryStream())
+            using(var w=new BinaryWriter(m))
+            {
+                w.Write(Magic);w.Write(Count);
+                foreach(int k in changed)
+                {
+                    w.Write(k);w.Write(cells[k]);
+                    if(cells[k]==Mixed)w.Write(details[k]);
+                }
+                w.Flush();
+                var packed=SaveEnvelope.Wrap(m.ToArray());
+                using(var file=new FileStream(tmp,FileMode.CreateNew,FileAccess.Write))
+                {file.Write(packed,0,packed.Length);file.Flush(true);}
+            }
+            Load(tmp);
+            if(File.Exists(path))File.Replace(tmp,path,path+".previous");else File.Move(tmp,path);
+        }
+        public static ValeGrid Load(string path)
+        {
+            if(new FileInfo(path).Length>SaveEnvelope.MaxPayloadBytes+36)throw new InvalidDataException();
+            var grid=new ValeGrid();
+            using(var r=new BinaryReader(new MemoryStream(SaveEnvelope.Unwrap(File.ReadAllBytes(path)))))
+            {
+                if(r.ReadInt32()!=Magic)throw new InvalidDataException();
+                int count=r.ReadInt32();
+                if(count<0||count>grid.cells.Length)throw new InvalidDataException();
+                for(int i=0;i<count;i++)
+                {
+                    int k=r.ReadInt32();byte b=r.ReadByte();
+                    if(k<0||k>=grid.cells.Length||k%32==0||Dock(X(k),k%32,Z(k))||grid.changed.Contains(k))throw new InvalidDataException();
+                    var data=b==Mixed?r.ReadBytes(512):new byte[]{b};
+                    if((b==Mixed&&data.Length!=512)||Array.Exists(data,v=>v>4))throw new InvalidDataException();
+                    grid.Set(k,data);
+                    if(!grid.changed.Contains(k))throw new InvalidDataException();
+                }
+                if(r.BaseStream.Position!=r.BaseStream.Length)throw new InvalidDataException();
+            }
+            return grid;
+        }
+    }
+}

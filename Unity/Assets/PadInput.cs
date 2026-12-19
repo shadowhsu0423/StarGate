@@ -8,6 +8,10 @@ public sealed class PadInput
     public bool Connected { get; private set; }
     public Vector2 Move { get; private set; }
     public Vector2 Look { get; private set; }
+    public bool Level { get; private set; }
+    public bool Smaller { get; private set; }
+    public bool Larger { get; private set; }
+    public bool Undo { get; private set; }
     public bool Build { get; private set; }
     public bool Jump { get; private set; }
     public bool ChangeView { get; private set; }
@@ -20,7 +24,7 @@ public sealed class PadInput
     private const byte TriggerThreshold = 30;
     private bool _disabled;
     private int _activeIndex = -1;
-    private byte _prevMask;
+    private int _prevMask;
     [StructLayout(LayoutKind.Sequential)]
     private struct XInputGamepad
     {
@@ -66,13 +70,17 @@ public sealed class PadInput
                 return;
             }
             XInputGamepad g = state.Gamepad;
-            byte mask = BuildMask(g);
-            byte pressed = (!Connected || _activeIndex != (int)i) ? (byte)0 : (byte)(mask & ~_prevMask);
+            int mask = BuildMask(g);
+            int pressed = (!Connected || _activeIndex != (int)i) ? 0 : (mask & ~_prevMask);
             Connected = true;
             _activeIndex = (int)i;
             _prevMask = mask;
             Move = ApplyStick(g.ThumbLX, g.ThumbLY);
             Look = ApplyStick(g.ThumbRX, g.ThumbRY);
+            Level = (pressed & 128) != 0;
+            Smaller = (pressed & 256) != 0;
+            Larger = (pressed & 512) != 0;
+            Undo = (pressed & 1024) != 0;
             Build = (pressed & 64) != 0;
             Jump = (pressed & 1) != 0;
             ChangeView = (pressed & 2) != 0;
@@ -90,7 +98,7 @@ public sealed class PadInput
     {
         Connected = false;
         Move = Look = Vector2.zero;
-        Build = Jump = ChangeView = Dig = Place = ReturnHome = Pause = false;
+        Level = Smaller = Larger = Undo = Build = Jump = ChangeView = Dig = Place = ReturnHome = Pause = false;
 #if UNITY_STANDALONE_WIN || UNITY_EDITOR_WIN
         _activeIndex = -1;
         _prevMask = 0;
@@ -98,7 +106,7 @@ public sealed class PadInput
     }
 
 #if UNITY_STANDALONE_WIN || UNITY_EDITOR_WIN
-    private static byte BuildMask(XInputGamepad g)
+    private static int BuildMask(XInputGamepad g)
     {
         int m = 0;
         if ((g.Buttons & 0x1000) != 0) m |= 1;
@@ -108,7 +116,11 @@ public sealed class PadInput
         if ((g.Buttons & 0x0020) != 0) m |= 16;
         if ((g.Buttons & 0x0010) != 0) m |= 32;
         if ((g.Buttons & 0x4000) != 0) m |= 64;
-        return (byte)m;
+        if ((g.Buttons & 0x2000) != 0) m |= 128;
+        if ((g.Buttons & 0x0100) != 0) m |= 256;
+        if ((g.Buttons & 0x0200) != 0) m |= 512;
+        if ((g.Buttons & 0x0004) != 0) m |= 1024;
+        return m;
     }
 
     private static Vector2 ApplyStick(short x, short y)

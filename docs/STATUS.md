@@ -46,3 +46,6 @@ node tests/check.cjs
 
 ## C005 | E 試作待體驗
 Codex 於 ai/codex/C005 自 26380ee 建立。已驗證世界測試與 Windows GRID_PASS，含 36 條碰撞射線、六格距、開通、送達、拆路及復原。純邏輯另驗繞行、旋轉貼上、備份與讀回。執行方式與限制見 P0。獨立試作，未獲正式設計確認。待玩家評估建造精度與遊戲辨識度，未驗證長時間效能、手把及完整文明循環。未新增付費服務。
+
+## C006 ｜ 固定格距與挖放
+本人確認 D/B/B/C，詳見 GDD A09。自 941fd83 分出 ai/codex/C006，Unity 仍保留 C005 原始格資料結構，但玩家只用固定整格。取消平面投射與目標框，保留中央準星。按住逐格挖掘，接面、角色、遮擋、距離逐次檢查。覆蓋率見 BlockWorkTests、ValleyView.CheckScene 及 P0。Windows Trial-XB7TnW 通過 CONTACT_PASS、GRID_PASS、check-world.cjs 與獨立敲擊畫面檢查。早期 Trial-zY7YUC 的裂紋著色器編譯失敗，請勿用該包。實體手把、聲音聽感與長時間遊玩待驗。尚未完成建築零件、居民施工、用途辨識、完整支撐模擬及工具系統。未新增訂閱或付費服務。

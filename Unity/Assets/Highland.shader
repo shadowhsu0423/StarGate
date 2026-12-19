@@ -11,7 +11,10 @@ Shader "StarGate/Highland"
             #pragma fragment frag
             #pragma multi_compile_fog
             #include "UnityCG.cginc"
+            float3 _BlockCenter, _Impact;
+            float _Fracture;
             struct output {
+                float4 rim : TEXCOORD3;
                 float4 pos : SV_POSITION;
                 float3 worldPos : TEXCOORD0;
                 float3 normal : TEXCOORD1;
@@ -21,6 +24,7 @@ Shader "StarGate/Highland"
             output vert(appdata_full v) {
                 output o;
                 o.tint=v.color;
+                o.rim=v.texcoord;
                 o.pos=UnityObjectToClipPos(v.vertex);
                 o.worldPos=mul(unity_ObjectToWorld,v.vertex).xyz;
                 o.normal=UnityObjectToWorldNormal(v.normal);
@@ -48,6 +52,22 @@ Shader "StarGate/Highland"
                 float3 meadow=lerp(float3(.105,.35,.28),float3(.83,.78,.32),smoothstep(.22,.89,grain));
                 float3 color=lerp(stone,meadow,grass);
                 color=lerp(color,i.tint.rgb*(.84+.26*grain),i.tint.a);
+                float3 u=abs(n.y)>.5?float3(1,0,0):float3(0,1,0);
+                float3 v=cross(n,u);
+                float4 bevel=1-smoothstep(0,.065,i.rim);
+                float3 rel=i.worldPos-_BlockCenter;
+                if(_Fracture>0 && max(abs(rel.x),max(abs(rel.y),abs(rel.z)))<.501 && dot(n,rel)>.49)
+                {
+                    float3 off=i.worldPos-_Impact;
+                    float2 local=float2(dot(off,u),dot(off,v));
+                    float dist=length(local);
+                    float angle=atan2(local.y,local.x+.00001);
+                    float crack=abs(sin(3*angle+.45*sin(5*angle)+noise(local*22)*1.4));
+                    float fissure=1-smoothstep(.003,.012,crack*dist);
+                    float extent=.08+.72*_Fracture;
+                    color*=1-.78*fissure*(1-smoothstep(extent*.5,extent,dist));
+                }
+                n=normalize(n+.86*(u*(bevel.y-bevel.x)+v*(bevel.w-bevel.z)));
                 color*=float3(.53,.62,.69)+float3(.73,.59,.40)*saturate(dot(n,normalize(float3(.58,.69,-.45))));
                 color*=lerp(.5,1,smoothstep(1,11,i.worldPos.y));
                 fixed4 result=fixed4(color,1);

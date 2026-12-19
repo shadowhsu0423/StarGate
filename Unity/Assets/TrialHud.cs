@@ -32,24 +32,22 @@ public sealed class TrialHud
             DrawPanel(route);
             GUI.Label(new Rect(route.x+12,22,376,24), (chinese?"花渡  /  已送達 ":"Bloom Ferry  /  Delivered ")+loads,titleStyle);
             GUI.Label(new Rect(route.x+12,48,376,24),linked?(chinese?"運輸中  ·  每趟綻開兩片花瓣":"In transit  /  Two petals per load"):
-                (chinese?"自由挑戰  ·  用 1 m 整格建材接通青色雙台，留空上方":"Optional  /  Join jade pads with 1m decks, clear above"),bodyStyle);
+                (chinese?"自由挑戰  ·  用建材接通青色雙台，留空上方":"Optional  /  Join jade pads with blocks, clear above"),bodyStyle);
             }
             else if(!string.IsNullOrEmpty(notice))
             {
                 string simple=notice;
-                int separator=notice.IndexOf("  ");
-                if(separator>0&&notice.Contains("°"))simple=notice.Substring(0,separator);
                 DrawPanel(new Rect(18,18,310,36));
                 GUI.Label(new Rect(30,22,294,28),simple,titleStyle);
             }
             if(help)DrawControls(w, h, chinese, pad, view != 2);
             else
             {
-                string hint=pad?(chinese?"RT 挖   LT 放   X 換材料   Y 視角":"RT Dig   LT Place   X Material   Y View"):
-                    (chinese?"左鍵挖     右鍵放     滾輪換材料     F1 更多":"Left dig     Right place     Wheel material     F1 more");
+                string hint=pad?(chinese?"按住 RT 挖   LT 放   X 換材料   Y 視角":"Hold RT to Dig   LT Place   X Material   Y View"):
+                    (chinese?"按住左鍵挖     右鍵放     滾輪換材料     F1 更多":"Hold left to dig     Right place     Wheel material     F1 more");
                 if(view==2)hint=pad?(chinese?"Y 回到角色":"Y Return"):(chinese?"V 回到角色":"V Return");
-                DrawPanel(new Rect(w*.5f-212,h-60,424,40));
-                GUI.Label(new Rect(w*.5f-210,h-56,420,32),hint,centerBodyStyle);
+                DrawPanel(new Rect(w*.5f-252,h-60,504,40));
+                GUI.Label(new Rect(w*.5f-250,h-56,500,32),hint,centerBodyStyle);
             }
             if (view != 2)
             {
@@ -90,14 +88,14 @@ public sealed class TrialHud
     }
     private void DrawPausePrompt(float w, float h, bool chinese, bool pad, string notice)
     {
-        bool hasNotice = !string.IsNullOrEmpty(notice) && !notice.Contains("°");
+        bool hasNotice = !string.IsNullOrEmpty(notice);
         float bh = hasNotice ? 148f : 120f;
         Rect box = new Rect((w - 520f) * 0.5f, (h - bh) * 0.5f, 520f, bh);
         DrawPanel(box);
         GUI.Label(new Rect(box.x, box.y + 14f, box.width, 32f), chinese ? "霧嶺谷　／　花渡" : "Mist Vale   /   Bloom Ferry", centerTitleStyle);
         string start = pad ? (chinese ? "按 Start 開始與暫停" : "Press Start to Play / Pause") : (chinese ? "點擊畫面開始｜Esc 釋放滑鼠" : "Click to Start | Esc to Release");
         GUI.Label(new Rect(box.x, box.y + 52f, box.width, 26f), start, centerBodyStyle);
-        GUI.Label(new Rect(box.x, box.y + 82f, box.width, 24f), chinese ? "WASD 移動　左鍵挖　右鍵放　F1 更多" : "WASD Move   Left Dig   Right Place   F1 More", centerBodyStyle);
+        GUI.Label(new Rect(box.x, box.y + 82f, box.width, 24f), chinese ? "WASD 移動　按住左鍵挖　右鍵放　F1 更多" : "WASD Move   Hold Left to Dig   Right Place   F1 More", centerBodyStyle);
         if (hasNotice) GUI.Label(new Rect(box.x, box.y + 112f, box.width, 24f), notice, centerBodyStyle);
     }
     private void DrawStatus(bool chinese, int view, int edits, string notice)
@@ -114,14 +112,14 @@ public sealed class TrialHud
         Rect box = new Rect((w - 860f) * 0.5f, h - 76f, 860f, 60f);
         DrawPanel(box);
         string line1 = pad
-            ? (canEdit ? (chinese ? "雙桿移動轉向  A 跳  Y 視角  Back 回家  RT 挖  LT 放  Start 暫停" : "Sticks Move/Aim  A Jump  Y View  Back Home  RT Dig  LT Place  Start Pause")
+            ? (canEdit ? (chinese ? "雙桿移動轉向  A 跳  Y 視角  Back 回家  按住 RT 挖  LT 放  Start 暫停" : "Sticks Move/Aim  A Jump  Y View  Back Home  Hold RT to Dig  LT Place  Start Pause")
                        : (chinese ? "雙桿移動轉向  A 跳  Y 視角  Back 回家  Start 暫停" : "Sticks Move/Aim  A Jump  Y View  Back Home  Start Pause"))
-            : (canEdit ? (chinese ? "WASD 移動  滑鼠瞄準  空白跳  V 視角  R 回家  左鍵挖  右鍵放  Esc 釋放" : "WASD Move  Mouse Aim  Space Jump  V View  R Home  LMB Dig  RMB Place  Esc Release")
+            : (canEdit ? (chinese ? "WASD 移動  滑鼠瞄準  空白跳  V 視角  R 回家  按住左鍵挖  右鍵放  Esc 釋放" : "WASD Move  Mouse Aim  Space Jump  V View  R Home  Hold LMB to Dig  RMB Place  Esc Release")
                        : (chinese ? "WASD 移動  滑鼠瞄準  空白跳  V 視角  R 回家  Esc 釋放" : "WASD Move  Mouse Aim  Space Jump  V View  R Home  Esc Release"));
         GUI.Label(new Rect(box.x + 10f, box.y + 6f, box.width - 20f, 24f), line1, centerBodyStyle);
         GUI.Label(new Rect(box.x + 10f, box.y + 32f, box.width - 20f, 24f), pad ?
-            (chinese?"X 材質   B 形狀   LB/RB 尺寸   十字左 復原":"X Material   B Shape   LB/RB Size   D-left Undo"):
-            (chinese?"滾輪 材質   Shift＋滾輪 尺寸   Q 形狀   F 旋轉   C 複製   T 修邊   Ctrl+Z 復原   F5 存   F9 讀":
-            "Wheel Material   Shift Size   Q Shape   F Rotate   C Copy   T Trim   Ctrl+Z Undo   F5 Save   F9 Load"),centerBodyStyle);
+            (chinese?"X 材質   十字左 復原":"X Material   D-left Undo"):
+            (chinese?"滾輪 材質   C 取樣材質   Ctrl+Z 復原   F5 存   F9 讀":
+            "Wheel Material   C Pick Material   Ctrl+Z Undo   F5 Save   F9 Load"),centerBodyStyle);
     }
 }

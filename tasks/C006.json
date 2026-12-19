@@ -1,0 +1,31 @@
+{
+  "id": "C006",
+  "provider": "codex",
+  "goal": "固定基本方塊，禁止隔空放置，取消框線，提供持續敲擊回饋",
+  "context": "本人確認 D/B/B/C，首輪處理徒手挖放，後續保留多規模建造與建築用途",
+  "depends": [
+    "C005"
+  ],
+  "files": [
+    "src/World/BlockWork.cs",
+    "tests/World/BlockWorkTests.cs",
+    "Unity/Assets/Highland.shader",
+    "Unity/Assets/PadInput.cs",
+    "Unity/Assets/TrialHud.cs",
+    "Unity/Assets/ValeMesh.cs",
+    "Unity/Assets/ValleyView.cs",
+    "Unity/Assets/StrikeEffects.cs",
+    "Unity/Packages/manifest.json",
+    "docs/GDD.md",
+    "docs/STATUS.md",
+    "docs/P0.md"
+  ],
+  "constraints": "獨立分支存檔，不刪過往試作，按住鍵鼠與手把可用，保持視角與撤銷",
+  "expected": "Windows 試玩版及回歸測試",
+  "acceptance": [
+    "不可用空氣、對角、被遮擋的面或超距離施工",
+    "一次一格，連放時重驗實體表面",
+    "無方塊框，敲擊有過程，鬆開、換目標取消進度",
+    "四種材質與多幀率驗證"
+  ]
+}

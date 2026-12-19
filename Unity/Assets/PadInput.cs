@@ -84,8 +84,8 @@ public sealed class PadInput
             Build = (pressed & 64) != 0;
             Jump = (pressed & 1) != 0;
             ChangeView = (pressed & 2) != 0;
-            Dig = (pressed & 4) != 0;
-            Place = (pressed & 8) != 0;
+            Dig = (mask & 4) != 0;
+            Place = (mask & 8) != 0;
             ReturnHome = (pressed & 16) != 0;
             Pause = (pressed & 32) != 0;
             return;

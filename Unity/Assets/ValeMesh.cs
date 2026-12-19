@@ -6,32 +6,15 @@ public sealed class ValeMesh
 {
     readonly List<Vector3> points=new List<Vector3>();
     readonly List<Color32> colors=new List<Color32>();
+    readonly List<Vector4> bevel=new List<Vector4>();
     readonly List<int> faces=new List<int>();
     static readonly Color32[] palette={default,default,new Color32(225,168,89,255),new Color32(141,66,39,255),new Color32(40,222,203,255)};
     static readonly Vector3Int[] dirs={Vector3Int.up,Vector3Int.down,Vector3Int.left,Vector3Int.right,Vector3Int.forward,Vector3Int.back};
     ValeGrid grid;
     bool soften;
-    Vector3 Edge(Vector3 p)
+    float Edge(Vector3 p)
     {
-        if(!soften||p.y<1)return p;
-        int x=(int)p.x,y=(int)p.y,z=(int)p.z;
-        bool air=false;
-        for(int i=x-1;i<=x;i++)
-        for(int j=z-1;j<=z;j++)
-        {
-            if(grid.Block(i,y,j)!=0)return p;
-            byte b=grid.Block(i,y-1,j);
-            if(b>1)return p;
-            if(b==0)air=true;
-        }
-        if(air)
-        {
-            for(int i=x-2;i<=x+1;i++)
-            for(int j=z-2;j<=z+1;j++)
-                if(grid.Block(i,y-1,j)==ValeGrid.Mixed)return p;
-            p.y-=.38f;
-        }
-        return p;
+        return soften&&grid.Block((int)p.x,(int)p.y,(int)p.z)==0?0f:1f;
     }
     void Face(Vector3 origin,Vector3 normal,float size,byte mat)
     {
@@ -39,11 +22,17 @@ public sealed class ValeMesh
         Vector3 v=Vector3.Cross(normal,u);
         Vector3 mid=origin+(Vector3.one+normal)*(.5f*size);
         int n=points.Count;
-        bool trim=size==1&&mat==1;
-        points.Add(trim?Edge(mid-u-v):mid-u-v);
-        points.Add(trim?Edge(mid+u-v):mid+u-v);
-        points.Add(trim?Edge(mid+u+v):mid+u+v);
-        points.Add(trim?Edge(mid-u+v):mid-u+v);
+        points.Add(mid-u-v);
+        points.Add(mid+u-v);
+        points.Add(mid+u+v);
+        points.Add(mid-u+v);
+        // Interpolated distances only to exposed edges. Joined blocks have no seam.
+        float a=size==1?Edge(origin-u*2):1,b=size==1?Edge(origin+u*2):1;
+        float c=size==1?Edge(origin-v*2):1,d=size==1?Edge(origin+v*2):1;
+        bevel.Add(new Vector4(a,1,c,1));
+        bevel.Add(new Vector4(1,b,c,1));
+        bevel.Add(new Vector4(1,b,1,d));
+        bevel.Add(new Vector4(a,1,1,d));
         for(int i=0;i<4;i++)colors.Add(palette[mat]);
         faces.Add(n);faces.Add(n+1);faces.Add(n+2);
         faces.Add(n);faces.Add(n+2);faces.Add(n+3);
@@ -79,7 +68,7 @@ public sealed class ValeMesh
             }
         }
         var mesh=new Mesh{indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
-        mesh.SetVertices(points);mesh.SetColors(colors);mesh.SetTriangles(faces,0);mesh.RecalculateNormals();
+        mesh.SetVertices(points);mesh.SetUVs(0,bevel);mesh.SetColors(colors);mesh.SetTriangles(faces,0);mesh.RecalculateNormals();
         return mesh;
     }
 }

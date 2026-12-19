@@ -1,0 +1,20 @@
+{
+  "id": "G003",
+  "provider": "gemini",
+  "depends": [
+    "G002"
+  ],
+  "goal": "實作可供 Unity 與 .NET Framework C#5 共用的獨立存檔封裝模組和測試。不使用外部套件。",
+  "files": [
+    "src/World/SaveEnvelope.cs",
+    "tests/World/EnvelopeTests.cs"
+  ],
+  "context": "namespace StarGate.World，public static class SaveEnvelope，public static byte[] Wrap(byte[] data)，public static byte[] Unwrap(byte[] file)。上限 2 MiB payload，4 byte 固定 ASCII SG02 前綴，中間 payload，尾 32 bytes SHA256(payload) 用 System.Security.Cryptography.SHA256.Create()。只為防意外損壞。無舊存檔上線，不需遷移。",
+  "constraints": "C#5，不可操作檔案或網路，不使用命令，不使用外部套件。只交付 unified diff 兩份新增檔案，程式合計100行內。",
+  "expected": "獨立可編譯檔與有 Main 的測試，驗收失敗非零退出。",
+  "acceptance": [
+    "Unwrap 格式錯誤或驗證失敗一律 InvalidDataException",
+    "測空資料、最大長度、超限、前綴毀損、尾碼毀損、資料變更和截斷",
+    "回傳陣列不共用可變資料"
+  ]
+}

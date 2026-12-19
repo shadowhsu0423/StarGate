@@ -1,0 +1,19 @@
+{
+  "id": "G002",
+  "provider": "gemini",
+  "goal": "實作獨立 C# 存檔破壞測試並審查資料完整性，回傳可直接套用的新增檔案 unified diff",
+  "files": [
+    "tests/World/CorruptionTests.cs"
+  ],
+  "depends": [
+    "C001"
+  ],
+  "context": "Windows .NET Framework csc C#5 自含 Main，與 src/World/Valley.cs 一起編譯。using StarGate.World; var w=new Valley(); bool Set(int x,int y,int z,byte value); byte Get(int x,int y,int z); void Save(string path); static Valley Load(string path); int Count {get;}。32高，x z [-32,63]，y0不可編輯，y29預設空氣0，1草2土3岩4銅。格式小端 Int32 0x53470101, Int32 count, count次(Int32 key, byte value)，key=((z+32)*96+(x+32))*32+y。現實作驗證長度、格式、count、key範圍、重複、值域和無效變更，異常拋 InvalidDataException 或 EndOfStreamException。Save 用暫存檔驗讀加 File.Replace 並保留 .previous。",
+  "constraints": "不執行工具、不讀寫磁碟。產出一份不超過90行的 C#5 程式，測試執行時僅建立 local 下全新 Guid 測試目錄，禁止刪檔，禁網路。不要外部套件。",
+  "expected": "新增 CorruptionTests.cs 和審查重點，說明能通過格式檢查的資料毀損，不假裝執行過。",
+  "acceptance": [
+    "測有效對照及至少6種非法存檔，逐項斷言有拒載",
+    "同值域位元翻轉案例，列為風險，不當成已阻擋",
+    "編譯且退出碼正確"
+  ]
+}

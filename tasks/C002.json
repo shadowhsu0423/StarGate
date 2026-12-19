@@ -1,0 +1,26 @@
+{
+  "id": "C002",
+  "provider": "codex",
+  "goal": "建立 P0 可編輯地形和單機技術場景",
+  "files": [
+    "src/World/Valley.cs",
+    "tests/World/ValleyTests.cs",
+    "Unity/Assets/ValleyView.cs",
+    "Unity/Assets/Editor/TrialBuild.cs",
+    "Unity/Packages/manifest.json",
+    "Unity/ProjectSettings/ProjectVersion.txt",
+    "tools/trial.ps1"
+  ],
+  "depends": [
+    "C001",
+    "G001"
+  ],
+  "context": "試驗場地，無正式美術",
+  "constraints": "不覆寫玩家檔案，離線測試與引擎測試分開",
+  "expected": "區塊網格、移動、三鏡頭、挖放、版本化存檔",
+  "acceptance": [
+    "跨界編輯、存讀、損壞保護測試",
+    "實機移動與碰撞",
+    "Windows 打包驗證"
+  ]
+}

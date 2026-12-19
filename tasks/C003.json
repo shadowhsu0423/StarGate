@@ -1,0 +1,30 @@
+{
+  "id": "C003",
+  "provider": "codex",
+  "goal": "混合體素試驗，平滑可挖地形、精準建築格線",
+  "context": "本人選 C，保留舊版與獨立存檔",
+  "depends": [
+    "C001"
+  ],
+  "files": [
+    "src/World/Highlands.cs",
+    "Unity/Assets/HighlandMesh.cs",
+    "Unity/Assets/ValleyView.cs",
+    "Unity/Assets/TrialHud.cs",
+    "Unity/Assets/Editor/TrialBuild.cs",
+    "Unity/Assets/Highland.shader",
+    "Unity/Assets/Landmarks.cs",
+    "tests/World/HighlandTests.cs",
+    "docs/P0.md",
+    "docs/GDD.md",
+    "docs/STATUS.md"
+  ],
+  "constraints": "沿用 Unity 與既有輸入、存讀，測試區隔離，不對舊檔寫入",
+  "expected": "可執行 Windows 試玩版",
+  "acceptance": [
+    "挖掘與填土跨區塊",
+    "獨立格線建材可放回拆除",
+    "舊版不變、讀回一致",
+    "實機碰撞驗證"
+  ]
+}

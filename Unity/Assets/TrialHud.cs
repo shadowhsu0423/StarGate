@@ -65,10 +65,10 @@ public sealed class TrialHud
         float bh = hasNotice ? 148f : 120f;
         Rect box = new Rect((w - 520f) * 0.5f, (h - bh) * 0.5f, 520f, bh);
         DrawPanel(box);
-        GUI.Label(new Rect(box.x, box.y + 14f, box.width, 32f), chinese ? "試作版｜已暫停" : "Trial Build | Paused", centerTitleStyle);
+        GUI.Label(new Rect(box.x, box.y + 14f, box.width, 32f), chinese ? "霧嶺谷　／　混合地形試作" : "Mist Vale   /   Terrain trial", centerTitleStyle);
         string start = pad ? (chinese ? "按 Start 開始與暫停" : "Press Start to Play / Pause") : (chinese ? "點擊畫面開始｜Esc 釋放滑鼠" : "Click to Start | Esc to Release");
         GUI.Label(new Rect(box.x, box.y + 52f, box.width, 26f), start, centerBodyStyle);
-        GUI.Label(new Rect(box.x, box.y + 82f, box.width, 24f), chinese ? "F5 存地形  F9 讀地形  F2 語言" : "F5 Save  F9 Load  F2 Language", centerBodyStyle);
+        GUI.Label(new Rect(box.x, box.y + 82f, box.width, 24f), chinese ? "B 鍵或手把 X 切換填土／地基   F5 儲存   F9 讀取   F2 語言" : "B / Pad X  Soil or base    F5 Save    F9 Load    F2 Language", centerBodyStyle);
         if (hasNotice) GUI.Label(new Rect(box.x, box.y + 112f, box.width, 24f), notice, centerBodyStyle);
     }
     private void DrawStatus(bool chinese, int view, int edits, string notice)
@@ -90,6 +90,6 @@ public sealed class TrialHud
             : (canEdit ? (chinese ? "WASD 移動  滑鼠瞄準  空白跳  V 視角  R 回家  左鍵挖  右鍵放  Esc 釋放" : "WASD Move  Mouse Aim  Space Jump  V View  R Home  LMB Dig  RMB Place  Esc Release")
                        : (chinese ? "WASD 移動  滑鼠瞄準  空白跳  V 視角  R 回家  Esc 釋放" : "WASD Move  Mouse Aim  Space Jump  V View  R Home  Esc Release"));
         GUI.Label(new Rect(box.x + 10f, box.y + 6f, box.width - 20f, 24f), line1, centerBodyStyle);
-        GUI.Label(new Rect(box.x + 10f, box.y + 32f, box.width - 20f, 24f), chinese ? "F5 存地形  F9 讀地形  F2 語言" : "F5 Save  F9 Load  F2 Language", centerBodyStyle);
+        GUI.Label(new Rect(box.x + 10f, box.y + 32f, box.width - 20f, 24f), chinese ? "B 鍵或手把 X 切換填土／地基   F5 儲存   F9 讀取   F2 語言" : "B / Pad X  Soil or base    F5 Save    F9 Load    F2 Language", centerBodyStyle);
     }
 }

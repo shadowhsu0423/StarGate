@@ -1,5 +1,7 @@
 # 交接紀錄 ｜ 2026-12-19 台灣
 
+最新試玩版 C003 霧嶺谷。本人選 C 混合體素。從 Codex-C003/local/Trial-YK1EWt/Builds/StarGate.exe 啟動，勿用首輪有著色器錯誤的 Trial-xX1K7i。已修正 DirectX 保留字問題，使用獨立存檔。Windows 實機測試 smoke.log 顯示 HYBRID_PASS casts=36 chunks=9 dig fill grid。離線讀回 310,497 取樣一致。實機輸入與畫面、長時效能、地形邊界與手把仍待驗收。見 [操作說明](P0.md)。
+
 **P0 進行中**　[本人確認 AACA](../accepted/D002.md)。[試驗場操作、存檔和測試](P0.md)。美術沿用原六景，主角重設延後。Unity Hub 4.0.3 安裝完成，編輯器選用 6000.7.1f1。開發用量取自 Antigravity CLI，手機 Gemini 顯示的重設時間不同。任務日誌留在各工作樹 local，不主動回報用量。
 
 |卡|狀態|證據與下一步|

@@ -10,6 +10,8 @@ public static class TrialBuild
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         var sceneView = new GameObject("StarGate P0").AddComponent<ValleyView>();
         sceneView.terrainShader = Shader.Find("Legacy Shaders/Diffuse") ?? Shader.Find("Standard");
+        sceneView.landscape = Shader.Find("StarGate/Highland");
+        if (!sceneView.landscape) throw new System.Exception("Missing landscape shader");
         if (!sceneView.terrainShader) throw new System.Exception("Missing built-in lighting shader");
         if (!EditorSceneManager.SaveScene(scene, "Assets/Valley.unity"))
             throw new System.Exception("Could not save scene");

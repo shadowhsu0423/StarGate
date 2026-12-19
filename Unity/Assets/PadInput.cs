@@ -8,6 +8,7 @@ public sealed class PadInput
     public bool Connected { get; private set; }
     public Vector2 Move { get; private set; }
     public Vector2 Look { get; private set; }
+    public bool Build { get; private set; }
     public bool Jump { get; private set; }
     public bool ChangeView { get; private set; }
     public bool Dig { get; private set; }
@@ -72,6 +73,7 @@ public sealed class PadInput
             _prevMask = mask;
             Move = ApplyStick(g.ThumbLX, g.ThumbLY);
             Look = ApplyStick(g.ThumbRX, g.ThumbRY);
+            Build = (pressed & 64) != 0;
             Jump = (pressed & 1) != 0;
             ChangeView = (pressed & 2) != 0;
             Dig = (pressed & 4) != 0;
@@ -88,7 +90,7 @@ public sealed class PadInput
     {
         Connected = false;
         Move = Look = Vector2.zero;
-        Jump = ChangeView = Dig = Place = ReturnHome = Pause = false;
+        Build = Jump = ChangeView = Dig = Place = ReturnHome = Pause = false;
 #if UNITY_STANDALONE_WIN || UNITY_EDITOR_WIN
         _activeIndex = -1;
         _prevMask = 0;
@@ -105,6 +107,7 @@ public sealed class PadInput
         if (g.LeftTrigger > TriggerThreshold) m |= 8;
         if ((g.Buttons & 0x0020) != 0) m |= 16;
         if ((g.Buttons & 0x0010) != 0) m |= 32;
+        if ((g.Buttons & 0x4000) != 0) m |= 64;
         return (byte)m;
     }
 

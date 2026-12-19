@@ -10,7 +10,16 @@
 |[C001](../tasks/C001.json) 與 [G001](../tasks/G001.json)|通過|座標與提示資料已合併。|
 |G002、G003|離線測試通過|先重現土變岩石再加入 SG02 校驗。9 項非法存檔拒載。|
 |G004|部分驗證|Windows XInput 模組在未接手把時測過啟動事件，以簡化數學替身測試 25 組搖桿值，未測實體。|
-|G005、C002|整合驗證中|Unity 雙語 HUD、九區塊地形、三視角與挖放。node tools/check-world.cjs 通過。等待實機驗證。|
+|G005、C002|Windows 已打包，待真人試玩|Unity 6000.7.1f1。修正無效套件與建置時遺漏的著色器。node tools/check-world.cjs 通過，Windows 啟動測試 TRIAL_PASS casts=36 chunks=9。三次視角切換、出生落地、放置和移除碰撞皆通過。實際操控、效能及手把仍待驗收。|
+|G006–G017|12 份回覆待審|原始補丁在各工作樹 local，無自動套用。|
+|G018–G197|第二批已啟動|2026-12-19 18:58 台灣開始。依 Codex-C002/local/wave2/events.jsonl 判斷最新進度。只在一個五小時時段內執行，約到 23:58 前，結束前保留派工緩衝。|
+
+## 本機看板與續接
+留存 Codex-C002 工作樹。試玩檔為該目錄 local/Trial-uSDwe2/Builds/StarGate.exe，同目錄上層有 build.log、smoke.log、play.log。不要誤用較早的測試目錄。遊戲未正式發行。
+
+在 Codex-C002 開啟 local/wave1/index.html 看合併佇列，讀取模型群組額度的程序每分鐘查詢一次，六小時後結束。之後雙擊同工作樹 Gemini-Status.cmd 可手動查詢並再次開啟。只顯示最近一次成功查詢的時間與剩餘量。不要在 main 直接啟動，因為 local 資料不會跟著 Git 轉移。
+
+第一批指定 gemini-4-neon-low。之後改用 gemini-4-neon-medium。僅 G018–G197 放寬五小時下限為剩餘至少 1%，週下限仍為 15%。需暫停在 Codex-C002/local/wave2 建立 STOP 空檔，當前一張回傳後停止。每張僅送一次，CLI 失敗或額度不明會中止。不得盲目重送已派卡。新時段未授權自動續跑。
 
 ## 準備階段本機快照（安裝 Unity 前）
 Windows 筆電，i7-12700H、32 GB、RTX 4050 Laptop 6 GB，C 槽約剩 276 GB。Node 26.15.1。Git 2.56.0.windows.4 由 Codex 內附，普通終端未在 PATH 找到。當次路徑如下，更新 Codex 後重查。

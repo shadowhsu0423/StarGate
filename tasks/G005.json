@@ -1,0 +1,19 @@
+{
+  "id": "G005",
+  "provider": "gemini",
+  "goal": "實作 P0 Unity 試玩版玩家操作提示 UI，乾淨不搶畫面，支援繁中和英文",
+  "files": [
+    "Unity/Assets/TrialHud.cs"
+  ],
+  "depends": [
+    "G001"
+  ],
+  "context": "Unity 6 Windows，僅 UnityEngine IMGUI。全域 public sealed class TrialHud，供 OnGUI 呼叫 public void Draw(bool chinese, bool pad, bool playing, int view, int edits, string notice)。view 0第一人稱 1第三 2俯瞰不可挖放。notice 為已翻譯字串，可能為空。鍵鼠 WASD 移動 滑鼠瞄準 空白跳 V切視角 R回家 左鍵挖 右鍵放 Esc釋放 點擊開始；手把雙桿 A跳 Y視角 Back回家 RT挖 LT放 Start開始與暫停；共用鍵盤 F5存地形 F9讀地形 F2語言。",
+  "constraints": "只交付一份新增檔 unified diff 100行以內。不要操作工具。只用 UnityEngine，不可外部套件。繁中字型以 Font.CreateDynamicFontFromOSFont 指定 Microsoft JhengHei 後備 Microsoft YaHei，快取，勿每幀建立物件。",
+  "expected": "可編譯 C#。深藍綠半透明面板、金色點綴、清楚文字。暫停時置中開始提示，遊戲中左上精簡狀態、底部兩行鍵位、中央細十字。",
+  "acceptance": [
+    "適配 1280x720 到 4K 並復原 GUI 狀態",
+    "可辨識試作、視角、修改數、操作與存讀結果",
+    "俯瞰模式不顯示挖放鍵或準星"
+  ]
+}

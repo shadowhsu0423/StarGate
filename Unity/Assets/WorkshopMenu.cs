@@ -64,7 +64,7 @@ public sealed partial class TrialHud
             if(result==CraftResult.Done&&action<=7)message=(zh?"已製造  ":"Made  ")+(action==7&&grid.EchoPlan?(zh?"回聲鎬":"Echo pick"):(zh?Chinese:English)[action-5])+"  ("+batches+(zh?" 批)":" batch(es))");
             GUI.Label(new Rect(246,324,448,32),message,centerBodyStyle);
         }
-        GUI.Label(new Rect(14,364,692,28),zh?"挖砂岩與青晶時自動用鎬，耐久歸零就會損壞消失":"Picks auto-equip on stone and jade. They break at zero.",centerBodyStyle);
+        GUI.Label(new Rect(14,364,692,28),grid.GaleSpent?ValleyView.RuneText(grid,zh):zh?"挖砂岩與青晶時自動用鎬，耐久歸零就會損壞消失":"Picks auto-equip on stone and jade. They break at zero.",centerBodyStyle);
         GUI.Label(new Rect(14,392,692,28),zh?"製造或修復後，無法撤銷先前的挖掘與放置":"Crafting and repair clear terrain undo history.",centerBodyStyle);
         GUI.Label(new Rect(14,426,692,28),pad?(zh?"X 下一項    LB 加量    A 確定    RB 關閉":"X Next    LB More    A OK    RB Close"):(zh?"上下 選擇    左右 批量    Enter 確定    E 關閉":"Up/Down Select    Left/Right Amount    Enter OK    E Close"),centerBodyStyle);
         GUI.matrix=old;

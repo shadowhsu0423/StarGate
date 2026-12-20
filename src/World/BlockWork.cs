@@ -30,6 +30,7 @@ namespace StarGate.World
             if(first){Progress=0;target=key;previous=m;}
             float duration=Duration(m)/(grid.Pack==null?1:grid.Pack.Speed(m));
             bool pick=grid.Pack!=null&&grid.Pack.ActivePick!=0;
+            duration/=grid.RuneSpeed(m);
             duration/=grid.Guard.MiningFactor(x,y,z,m,pick);
             int beat=(int)(Progress*duration/.24f);
             // A long frame or app resume must never break a fresh block.

@@ -229,7 +229,7 @@ namespace StarGate.World
             using(var m=new MemoryStream())
             using(var w=new BinaryWriter(m))
             {
-                w.Write(Pack!=null?(EchoSave?EchoMagic:Lamps.Started?LampMagic:BasinMagic):Camp.Bound?CampMagic:Magic);
+                w.Write(Pack!=null?(EchoPlan?GaleMagic:EchoSave?EchoMagic:Lamps.Started?LampMagic:BasinMagic):Camp.Bound?CampMagic:Magic);
                 if(Pack!=null)
                 {
                     w.Write((byte)(Camp.Bound?(Camp.Across?3:1):1));
@@ -249,6 +249,7 @@ namespace StarGate.World
                     if(cells[k]==Mixed)w.Write(details[k]);
                 }
                 if(Pack!=null&&EchoSave)WriteEcho(w);
+                if(EchoPlan)WriteGale(w);
                 if(Pack!=null&&Lamps.Started)Lamps.Write(w);
                 w.Flush();
                 var packed=SaveEnvelope.Wrap(m.ToArray());
@@ -266,7 +267,8 @@ namespace StarGate.World
             {
                 int version=r.ReadInt32();
                 bool lampSave=version==LampMagic;
-                bool echoSave=version==EchoMagic;
+                bool galeSave=version==GaleMagic;
+                bool echoSave=galeSave||version==EchoMagic;
                 bool basinSave=echoSave||lampSave||version==BasinMagic;
                 bool discoverySave=version==DiscoveryMagic||basinSave;
                 if(discoverySave)version=CraftMagic;
@@ -317,6 +319,8 @@ namespace StarGate.World
                 }
                 if(bed>=0&&!grid.Camp.Pitch(X(bed),bed%32,Z(bed),(flags&2)!=0))throw new InvalidDataException();
                 if(echoSave)lampSave=grid.ReadEcho(r);
+                if(galeSave)grid.ReadGale(r);
+                else if(grid.EchoPlan)grid.RollRunes(EchoMagic); // Stable migration for C015.
                 if(lampSave)grid.Lamps=LampOrder.Read(r);
                 if(r.BaseStream.Position!=r.BaseStream.Length)throw new InvalidDataException();
             }

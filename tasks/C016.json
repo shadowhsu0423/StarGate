@@ -1,0 +1,32 @@
+{
+  "id": "C016",
+  "provider": "codex",
+  "depends": [
+    "C015"
+  ],
+  "goal": "回聲暗室後的可選風室與回聲鎬詞綴",
+  "context": "G222 風壓、G223 不重覆加權、G226 風險審查。單人試玩先行。",
+  "constraints": "不加按鍵、不強制、保護床與玩家建造、重載不重抽，不重複發獎",
+  "expected": "可玩 Windows 版本，兩種反制、單雙詞綴與舊檔遷移",
+  "acceptance": [
+    "掩體立即擋風，撤退停止，封口與挖底均可",
+    "預覽與實領相同，領取失敗回復",
+    "重讀、舊檔、磨損、手動存檔和 Unity 路線測試"
+  ],
+  "files": [
+    "src/World/GaleVault.cs",
+    "src/World/ValeGrid.cs",
+    "src/World/BlockWork.cs",
+    "src/World/EchoVault.cs",
+    "Unity/Assets/GaleView.cs",
+    "Unity/Assets/Landmarks.cs",
+    "Unity/Assets/ValleyView.cs",
+    "Unity/Assets/EchoView.cs",
+    "Unity/Assets/TrialHud.cs",
+    "Unity/Assets/WorkshopMenu.cs",
+    "tests/World/GaleTests.cs",
+    "docs/GDD.md",
+    "docs/P1.md",
+    "docs/STATUS.md"
+  ]
+}

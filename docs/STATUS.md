@@ -1,5 +1,11 @@
 # 交接紀錄 ｜ 2026-12-20 台灣
 
+## C016 ｜ 風壓遺室，待真人試玩
+
+試玩路線及存檔見 docs/P1.md。Windows Trial-58cyCp 通過 13 項場景檢查。首包 V0IT35 預覽發現風口被樹擋住，已排除區域植被，重建後核對預覽。GaleTests 含同材重建、保床、舊檔、掩體、領獎寫入失敗、磨損與重載。ZIP 共 165 個檔案，已逐項解壓讀取。仍需真人測窄門、手把、預警與詞綴強度，部分室頂露天，仍用原型美術。
+
+Gemini CLI G226–230 由 Codex-C002 b98d27c 派發並已全部回件，隊列停止。參考 G226、228 補測及提示，其他為候選，未直接合併。下次先核實授權時窗和額度。維持單人優先。
+
 ## C015 ｜ 回聲暗室，待真人試玩
 
 基準 0116df9。見 [路線與操作](P1.md)、GDD P08。Windows 本機入口 Codex-C015/local/Trial-Wjwzc9/Builds/StarGate.exe，壓縮包 local/MistVale-C015-Windows.zip 165 項讀取通過，SHA256 17BFBB557E82E65ADC0C824172DB936E746AD37B8111929808C0AE8BCA835173。不要使用早期 C015-internal.zip。首包確認開箱，第二包 EiGLR2 新增角色實走與聲光回饋，發現重建地形後樹木長進階梯，最終 Wjwzc9 排除範圍並以 preview.png 確認。Unity 6000.7.1f1 Windows -trialCheck 共 12 項，ECHO_PASS 包含二次敲鐘、階梯碰撞、角色下樓、開匣重讀與感應礦石。node tools/check-world.cjs 世界 21、模組 66、資料 3 組通過。實體手把、新手盲測、異機及長時效能待驗。裝飾無碰撞，美術仍為試作。

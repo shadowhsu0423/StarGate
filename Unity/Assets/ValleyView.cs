@@ -36,7 +36,7 @@ public sealed partial class ValleyView : MonoBehaviour
     string LegacyPath { get { return Path.Combine(Application.persistentDataPath, world.Pack==null?"vale-contact-f1.dat":"vale-gather-p1.dat"); } }
 
     bool crafting,releaseButtons;
-    string SavePath {get{return world.Pack==null?CampPath:Path.Combine(Application.persistentDataPath,"vale-echo-p1.dat");}}
+    string SavePath {get{return world.Pack==null?CampPath:Path.Combine(Application.persistentDataPath,"vale-gale-p1.dat");}}
     string LightingPath {get{return world.Pack==null?CampPath:Path.Combine(Application.persistentDataPath,"vale-lighting-p1.dat");}}
     string BasinPath {get{return world.Pack==null?CampPath:Path.Combine(Application.persistentDataPath,"vale-basin-p1.dat");}}
     string KeeperPath {get{return world.Pack==null?CampPath:Path.Combine(Application.persistentDataPath,"vale-keeper-p1.dat");}}
@@ -62,7 +62,7 @@ public sealed partial class ValleyView : MonoBehaviour
         world = new ValeGrid(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-freeBuild")<0);
         surface = new Material(landscape);
         trees=new[]{Paint("67432E"),Paint("175252"),Paint("49836A"),Paint("CC6132"),Paint("FFA644")};
-        CreateGuard();CreateEvents();CreateEcho();
+        CreateGuard();CreateEvents();CreateEcho();CreateGale();
         Landmarks.Arch(Paint("D88B35"),Paint("12DFC1"));
         var sun = new GameObject("Dawn").AddComponent<Light>();
         sun.type = LightType.Directional;
@@ -201,7 +201,7 @@ public sealed partial class ValleyView : MonoBehaviour
         Debug.Log("DISCOVERY_PASS uncover, reveal, retain");
         TestKeeper();
         TestLighting();
-        TestEcho();
+        TestEcho();TestGale();
         world=new ValeGrid();
         Reload();
         for(int s=1;s<=32;s*=2)
@@ -285,6 +285,11 @@ public sealed partial class ValleyView : MonoBehaviour
             }
             yield return null;
         }
+        if(System.Array.IndexOf(args,"-previewOnly")>=0&&System.Array.IndexOf(args,"-previewGale")>=0)
+        {
+            previewStrike=true;GaleSetup();
+            EchoMove(new Vector3(33.5f,5.03f,21.08f),-9,20);windClock=1.45f;GaleFrame(0);yield return null;
+        }
         yield return new WaitForEndOfFrame();
         var image=new Texture2D(Screen.width,Screen.height,TextureFormat.RGB24,false);
         image.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);
@@ -295,7 +300,7 @@ public sealed partial class ValleyView : MonoBehaviour
 
     void Reload()
     {
-        ClearEcho();ResetPool();
+        ClearEcho();ResetPool();windClock=confirmTime=0;GaleFrame(0);
         ResetLighting();
         CancelAction();
         for(int x=-1;x<=1;x++)
@@ -672,7 +677,7 @@ public sealed partial class ValleyView : MonoBehaviour
             nextStats=Time.unscaledTime+1;
         }
         stamina=StaminaRun.Step(stamina,running,Input.GetKey(KeyCode.LeftShift)||pad.Sprint,move.sqrMagnitude>.01f,Time.deltaTime).State;
-        move=Quaternion.Euler(0,yaw,0)*Vector3.ClampMagnitude(move,1)*(stamina.IsSprinting?8:5);
+        move=Quaternion.Euler(0,yaw,0)*Vector3.ClampMagnitude(move,1)*(stamina.IsSprinting?(world.Equipped(StarGate.World.Rune.Wind)?9.44f:8f):5f);
         JumpStepResult step;
         if(JumpWindow.TryStep(jump,jumping,new JumpInput(actor.isGrounded,Input.GetKey(KeyCode.Space)||pad.Jump,Time.deltaTime),out step))
         {
@@ -694,10 +699,11 @@ public sealed partial class ValleyView : MonoBehaviour
         catch (System.Exception e) { Debug.LogWarning(e.Message); Tell("存讀失敗，請查看紀錄","Save or load failed"); }
         PositionCamera();
         GuardFrame(Time.deltaTime);
+        bool pushed=GaleFrame(Time.deltaTime);
         PoolFrame(Time.deltaTime);
         LampFrame(Time.deltaTime);
         if(orderOpen)return;
-        if(view!=2)Controls();else CancelAction();
+        if(view!=2&&!pushed)Controls();else CancelAction();
     }
 
     void OnGUI()

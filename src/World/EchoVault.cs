@@ -60,10 +60,10 @@ namespace StarGate.World
                 if(stock.Transfer(4,true,out next)!=InventoryError.None)return EchoResult.Full;
                 stock=next;
             }
-            Pack=stock;EchoPlan=true;
+            Pack=stock;EchoPlan=true;RollRunes(Guid.NewGuid().GetHashCode());
             // The inventory and the single-use entitlement must reach disk together.
             try{Save(checkpoint);}
-            catch{Pack=before;EchoPlan=false;throw;}
+            catch{Pack=before;EchoPlan=false;Primary=Bonus=Rune.None;throw;}
             history.Clear();packHistory.Clear();
             return EchoResult.Claimed;
         }

@@ -19,11 +19,18 @@ public sealed partial class ValleyView
     float nextRing,surge,pingTime,shine;
     int oreKey=-1;
     bool canClaim;
-    string RewardPath {get{return Path.Combine(Application.persistentDataPath,"vale-echo-reward-p1.dat");}}
+    string RewardPath {get{return Path.Combine(Application.persistentDataPath,"vale-gale-reward-p1.dat");}}
     string ReadPath()
     {
         if(world.Pack!=null&&File.Exists(RewardPath)&&(!File.Exists(SavePath)||
             File.GetLastWriteTimeUtc(RewardPath)>File.GetLastWriteTimeUtc(SavePath)))return RewardPath;
+        if(world.Pack!=null&&!File.Exists(SavePath))
+        {
+            string old=Path.Combine(Application.persistentDataPath,"vale-echo-p1.dat");
+            string auto=Path.Combine(Application.persistentDataPath,"vale-echo-reward-p1.dat");
+            if(File.Exists(auto)&&(!File.Exists(old)||File.GetLastWriteTimeUtc(auto)>File.GetLastWriteTimeUtc(old)))return auto;
+            if(File.Exists(old))return old;
+        }
         foreach(string path in new[]{SavePath,LightingPath,BasinPath,KeeperPath,DiscoveryPath,WorkshopPath,CampPath})
             if(File.Exists(path))return path;
         return LegacyPath;
@@ -201,6 +208,7 @@ public sealed partial class ValleyView
     }
     bool EchoHint()
     {
+        if(GaleHint())return true;
         var p=actor.transform.position;
         string key=pad.Connected?(chinese?"十字右":"D-right"):"F";
         if(canClaim&&!world.EchoPlan)hud.EventHint(key+(chinese?"   開啟回聲秘匣（自動存檔）":"   Open cache (autosave)"));

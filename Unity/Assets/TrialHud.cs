@@ -24,7 +24,7 @@ public sealed partial class TrialHud
         GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
         try
         {
-            if (!playing) { DrawPausePrompt(w, h, chinese, pad, notice); return; }
+            if (!playing) { DrawPausePrompt(w, h, chinese, pad, pack!=null&&string.IsNullOrEmpty(notice)?(chinese?"起點右側有路燈工坊，靠近按 F 或十字右":"Turn right for lanterns · F / D-right"):notice); return; }
             if(help)
             {
                 DrawStatus(chinese,view,edits,notice);
@@ -158,7 +158,7 @@ public sealed partial class TrialHud
         float bh = hasNotice ? 148f : 120f;
         Rect box = new Rect((w - 520f) * 0.5f, (h - bh) * 0.5f, 520f, bh);
         DrawPanel(box);
-        GUI.Label(new Rect(box.x, box.y + 14f, box.width, 32f), chinese ? "霧嶺谷　／　自由建造 C013" : "Mist Vale   /   Sandbox C013", centerTitleStyle);
+        GUI.Label(new Rect(box.x, box.y + 14f, box.width, 32f), chinese ? "霧嶺谷　／　自由建造 C014" : "Mist Vale   /   Sandbox C014", centerTitleStyle);
         string start = pad ? (chinese ? "按 Start 開始與暫停" : "Press Start to Play / Pause") : (chinese ? "點擊畫面開始｜Esc 釋放滑鼠" : "Click to Start | Esc to Release");
         GUI.Label(new Rect(box.x, box.y + 52f, box.width, 26f), start, centerBodyStyle);
         GUI.Label(new Rect(box.x, box.y + 82f, box.width, 24f), chinese ? "WASD 移動　Shift 跑　B 鋪床　R 回家　F1 更多" : "WASD Move   Shift Run   B Bed   R Home   F1 Help", centerBodyStyle);

@@ -27,6 +27,7 @@ namespace StarGate.World
         public ValeGrid(bool gather=false)
         {
             Camp=new Camp(this);
+            Lamps=new LampOrder();
             var hills=new Highlands();
             for(int z=-32;z<64;z++)
             for(int x=-32;x<64;x++)
@@ -215,7 +216,7 @@ namespace StarGate.World
             using(var m=new MemoryStream())
             using(var w=new BinaryWriter(m))
             {
-                w.Write(Pack!=null?BasinMagic:Camp.Bound?CampMagic:Magic);
+                w.Write(Pack!=null?(Lamps.Started?LampMagic:BasinMagic):Camp.Bound?CampMagic:Magic);
                 if(Pack!=null)
                 {
                     w.Write((byte)(Camp.Bound?(Camp.Across?3:1):1));
@@ -234,6 +235,7 @@ namespace StarGate.World
                     w.Write(k);w.Write(cells[k]);
                     if(cells[k]==Mixed)w.Write(details[k]);
                 }
+                if(Pack!=null&&Lamps.Started)Lamps.Write(w);
                 w.Flush();
                 var packed=SaveEnvelope.Wrap(m.ToArray());
                 using(var file=new FileStream(tmp,FileMode.CreateNew,FileAccess.Write))
@@ -249,7 +251,8 @@ namespace StarGate.World
             using(var r=new BinaryReader(new MemoryStream(SaveEnvelope.Unwrap(File.ReadAllBytes(path)))))
             {
                 int version=r.ReadInt32();
-                bool basinSave=version==BasinMagic;
+                bool lampSave=version==LampMagic;
+                bool basinSave=lampSave||version==BasinMagic;
                 bool discoverySave=version==DiscoveryMagic||basinSave;
                 if(discoverySave)version=CraftMagic;
                 if(version!=Magic&&version!=FieldMagic&&version!=CampMagic&&version!=CraftMagic)throw new InvalidDataException();
@@ -298,6 +301,7 @@ namespace StarGate.World
                     grid.RestoreDiscovery(stage==4?2:stage);
                 }
                 if(bed>=0&&!grid.Camp.Pitch(X(bed),bed%32,Z(bed),(flags&2)!=0))throw new InvalidDataException();
+                if(lampSave)grid.Lamps=LampOrder.Read(r);
                 if(r.BaseStream.Position!=r.BaseStream.Length)throw new InvalidDataException();
             }
             return grid;

@@ -36,7 +36,8 @@ public sealed partial class ValleyView : MonoBehaviour
     string LegacyPath { get { return Path.Combine(Application.persistentDataPath, world.Pack==null?"vale-contact-f1.dat":"vale-gather-p1.dat"); } }
 
     bool crafting,releaseButtons;
-    string SavePath {get{return world.Pack==null?CampPath:Path.Combine(Application.persistentDataPath,"vale-basin-p1.dat");}}
+    string SavePath {get{return world.Pack==null?CampPath:Path.Combine(Application.persistentDataPath,"vale-lighting-p1.dat");}}
+    string BasinPath {get{return world.Pack==null?CampPath:Path.Combine(Application.persistentDataPath,"vale-basin-p1.dat");}}
     string KeeperPath {get{return world.Pack==null?CampPath:Path.Combine(Application.persistentDataPath,"vale-keeper-p1.dat");}}
     string DiscoveryPath {get{return world.Pack==null?CampPath:Path.Combine(Application.persistentDataPath,"vale-discovery-p1.dat");}}
     string WorkshopPath {get{return world.Pack==null?CampPath:Path.Combine(Application.persistentDataPath,"vale-workshop-p1.dat");}}
@@ -90,6 +91,7 @@ public sealed partial class ValleyView : MonoBehaviour
         avatar.transform.localPosition = actor.center;
         avatar.transform.localScale = new Vector3(.84f,1.5f,.84f);
         avatar.GetComponent<Renderer>().sharedMaterial = Paint("B82F30");
+        CreateLighting();
         Reload();
         PositionCamera();
         if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-trialCheck") >= 0)
@@ -197,6 +199,7 @@ public sealed partial class ValleyView : MonoBehaviour
         if(world.Discovery!=2)throw new System.Exception("Lost discovery");
         Debug.Log("DISCOVERY_PASS uncover, reveal, retain");
         TestKeeper();
+        TestLighting();
         world=new ValeGrid();
         Reload();
         for(int s=1;s<=32;s*=2)
@@ -263,6 +266,13 @@ public sealed partial class ValleyView : MonoBehaviour
             for(int i=0;i<12;i++)PoolFrame(.05f);
             yield return null;
         }
+        var args=System.Environment.GetCommandLineArgs();
+        if(System.Array.IndexOf(args,"-previewOnly")>=0&&System.Array.IndexOf(args,"-previewLamps")>=0)
+        {
+            previewStrike=true;LampPreview(54);
+            orderOpen=System.Array.IndexOf(args,"-previewOrder")>=0;
+            yield return null;
+        }
         yield return new WaitForEndOfFrame();
         var image=new Texture2D(Screen.width,Screen.height,TextureFormat.RGB24,false);
         image.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);
@@ -274,6 +284,7 @@ public sealed partial class ValleyView : MonoBehaviour
     void Reload()
     {
         ResetPool();
+        ResetLighting();
         CancelAction();
         for(int x=-1;x<=1;x++)
             for(int z=-1;z<=1;z++)Rebuild(x,z);
@@ -458,6 +469,7 @@ public sealed partial class ValleyView : MonoBehaviour
     void Refresh(HashSet<Vector2Int> dirty)
     {
         foreach(var c in dirty)Rebuild(c.x,c.y);
+        shown=-1;UpdateLighting();
         UpdateRoll();
         Physics.SyncTransforms();
     }
@@ -592,6 +604,7 @@ public sealed partial class ValleyView : MonoBehaviour
         if(previewStrike)return;
         pad.Poll();
         if (Input.GetKeyDown(KeyCode.F2)) { chinese = !chinese; notice = ""; }
+        if(orderOpen){OrderInput();return;}
         bool toggle=Input.GetKeyDown(KeyCode.E)||pad.Larger;
         if(crafting)
         {
@@ -655,7 +668,7 @@ public sealed partial class ValleyView : MonoBehaviour
         try
         {
             if (Input.GetKeyDown(KeyCode.F5)) { world.Save(SavePath); Tell("已儲存","Terrain saved"); }
-            if (Input.GetKeyDown(KeyCode.F9)) { var loaded=ValeGrid.Load(File.Exists(SavePath)?SavePath:File.Exists(KeeperPath)?KeeperPath:File.Exists(DiscoveryPath)?DiscoveryPath:File.Exists(WorkshopPath)?WorkshopPath:File.Exists(CampPath)?CampPath:LegacyPath);
+            if (Input.GetKeyDown(KeyCode.F9)) { var loaded=ValeGrid.Load(File.Exists(SavePath)?SavePath:File.Exists(BasinPath)?BasinPath:File.Exists(KeeperPath)?KeeperPath:File.Exists(DiscoveryPath)?DiscoveryPath:File.Exists(WorkshopPath)?WorkshopPath:File.Exists(CampPath)?CampPath:LegacyPath);
                 if((loaded.Pack==null)!=(world.Pack==null))throw new InvalidDataException();
                 CancelAction();world=loaded;Reload(); Tell("已讀取存檔","Terrain restored"); }
         }
@@ -664,14 +677,22 @@ public sealed partial class ValleyView : MonoBehaviour
         PositionCamera();
         GuardFrame(Time.deltaTime);
         PoolFrame(Time.deltaTime);
+        LampFrame(Time.deltaTime);
+        if(orderOpen)return;
         if(view!=2)Controls();else CancelAction();
     }
 
     void OnGUI()
     {
+        if(orderOpen)
+        {
+            int click=hud.DrawOrder(world,LampStatus(),chinese,pad.Connected,selection);
+            if(click>=0)OrderAction(click);
+            return;
+        }
         if(crafting){hud.DrawWorkshop(world,chinese,pad.Connected);return;}
         bool active=previewStrike||Cursor.lockState==CursorLockMode.Locked;
         hud.Draw(chinese,pad.Connected,active,view,world.Count,DiscoveryText(chinese)+(world.Discovery!=0&&world.BellDiscovered?(chinese?"  ·  古鐘":"  / Bell"):""),Time.unscaledTime<until?notice:active?Label():"",world.Pack,material,stamina.Current,performance);
-        if(active){DrawGuard();DrawEventHint();}
+        if(active){DrawGuard();if(!DrawLampHint())DrawEventHint();}
     }
 }

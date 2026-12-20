@@ -1,0 +1,30 @@
+{
+  "id": "C014",
+  "provider": "codex",
+  "depends": [
+    "C013"
+  ],
+  "goal": "整合限量路燈、可修復運輸路面與雙途徑旅人披風",
+  "context": "GDD A06、圓桌 12B、G199 G204 G205",
+  "constraints": "自願開工、無重複獎勵、不得覆蓋舊檔、維持簡單整格操作",
+  "expected": "可存讀的可選工坊與實機試玩版本",
+  "acceptance": [
+    "未接單不生產，滿倉缺料停機，斷路保貨",
+    "暫領及歸還守恆，送達20永久停機",
+    "舊存檔和故障注入、Unity 打包回歸"
+  ],
+  "files": [
+    "src/World/Lighting.cs",
+    "src/World/ValeGrid.cs",
+    "Unity/Assets/LightingView.cs",
+    "Unity/Assets/ValleyView.cs",
+    "Unity/Assets/TrialHud.cs",
+    "tests/World/LightingTests.cs",
+    "docs/P1.md",
+    "docs/STATUS.md",
+    "docs/GDD.md",
+    "docs/PLAN.md",
+    "docs/COOP.md",
+    "docs/CLAUDE-01.md"
+  ]
+}

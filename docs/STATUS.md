@@ -1,5 +1,13 @@
 # 交接紀錄 ｜ 2026-12-20 台灣
 
+## C014 ｜ 內部單人版，待畫面和真人驗收
+
+基準 b7fe1cd。見 [試玩操作](P1.md)、[線上規劃](COOP.md)、GDD P07 / A11。回件 G199、204、205 經審查重寫整合，採送達才結單。StudioChat 工業頻道 Gemini 提醒暫領遺失風險，保管數與在途步數存入同份 0x50410106 存檔，未開工沿用 05。完成和披風由進度推導。測試建立守衛勝利前需先揭開封印，固定採礦樣本避開青晶。
+
+Codex-C014/local/all.log 世界測試 20 組、模組 66、資料 3 組通過。Trial-OBRDM3/smoke.log 含 LIGHT_PASS 和既有十項。隱藏預覽灰畫面，顯示視窗自動審核遇限，未驗收畫面、手把、長時效能或異機。內部 ZIP 165 檔可讀，SHA256 935BD2ECBF8C295022EA6EE8EF7B4ABA560F28250211540B019131D3CDF475C5。未公開，未部署多人。
+
+Gemini G169 已回件，G170 登入前檢失敗。本人核准新一輪，重查 OAuth 和額度通過。Codex-C002 b35cdad 排 G206–213 優先，再續 G170 起，週餘額低於 18% 停派。狀態以 Codex-C002/local/wave2/events.jsonl 為準。Claude 免費版只備妥人工審查單。
+
 ## C013 ｜ 兩條探索路線，待真人操作
 
 基準 e3663a1，試玩入口 Codex-C013/local/Trial-B9EdVT/Builds/StarGate.exe。操作和已知限制見 [P1](P1.md)，設計見 GDD P06。採用圓桌 12B 掃描、切斷刻痕、回震、木閘古鐘與晶獸找礦。首包 Trial-hh0ONt 發現第三人稱擋住刻痕，調整為肩側攝影機。StudioChat 戰鬥頻道 Gemini 指出回震訊號不足，增加逆向刻痕、停轉和反擊倒數。第二包 smoke.log 有 TRACE_PASS 與既有九項，local/all.log 包含 19 組世界測試、66 個模組與 3 組資料檢查。實體手把、長時效能、陌生玩家能否看懂待驗證。

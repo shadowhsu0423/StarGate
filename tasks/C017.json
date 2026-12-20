@@ -1,0 +1,28 @@
+{
+  "id": "C017",
+  "provider": "codex",
+  "depends": [
+    "C016"
+  ],
+  "goal": "單人礦場再戰、敵種與裝備成長",
+  "context": "G231–240 供審查，不改首勝",
+  "constraints": "不強制連戰、不破壞建築、不開付費",
+  "expected": "可執行 Windows 試玩版",
+  "acceptance": [
+    "閃避、掩體、反擊和死亡",
+    "保底、失敗回滾、舊檔、讀檔不重領"
+  ],
+  "files": [
+    "src/World/Hunt.cs",
+    "src/World/ValeGrid.cs",
+    "tests/World/HuntTests.cs",
+    "Unity/Assets/HuntView.cs",
+    "Unity/Assets/QuarryView.cs",
+    "Unity/Assets/TrialHud.cs",
+    "Unity/Assets/ValleyView.cs",
+    "Unity/Assets/EchoView.cs",
+    "docs/GDD.md",
+    "docs/P1.md",
+    "docs/STATUS.md"
+  ]
+}

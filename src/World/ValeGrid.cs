@@ -26,7 +26,7 @@ namespace StarGate.World
         public InventoryError LastError {get;private set;}
         public ValeGrid(bool gather=false)
         {
-            Camp=new Camp(this);
+            Camp=new Camp(this);Arena=new Hunt();
             Lamps=new LampOrder();
             var hills=new Highlands();
             for(int z=-32;z<64;z++)
@@ -229,6 +229,7 @@ namespace StarGate.World
             using(var m=new MemoryStream())
             using(var w=new BinaryWriter(m))
             {
+                if(Arena.Wins>0)w.Write(HuntMagic);
                 w.Write(Pack!=null?(EchoPlan?GaleMagic:EchoSave?EchoMagic:Lamps.Started?LampMagic:BasinMagic):Camp.Bound?CampMagic:Magic);
                 if(Pack!=null)
                 {
@@ -251,6 +252,7 @@ namespace StarGate.World
                 if(Pack!=null&&EchoSave)WriteEcho(w);
                 if(EchoPlan)WriteGale(w);
                 if(Pack!=null&&Lamps.Started)Lamps.Write(w);
+                if(Arena.Wins>0)Arena.Write(w);
                 w.Flush();
                 var packed=SaveEnvelope.Wrap(m.ToArray());
                 using(var file=new FileStream(tmp,FileMode.CreateNew,FileAccess.Write))
@@ -266,6 +268,8 @@ namespace StarGate.World
             using(var r=new BinaryReader(new MemoryStream(SaveEnvelope.Unwrap(File.ReadAllBytes(path)))))
             {
                 int version=r.ReadInt32();
+                bool huntSave=version==HuntMagic;
+                if(huntSave)version=r.ReadInt32();
                 bool lampSave=version==LampMagic;
                 bool galeSave=version==GaleMagic;
                 bool echoSave=galeSave||version==EchoMagic;
@@ -322,6 +326,11 @@ namespace StarGate.World
                 if(galeSave)grid.ReadGale(r);
                 else if(grid.EchoPlan)grid.RollRunes(EchoMagic); // Stable migration for C015.
                 if(lampSave)grid.Lamps=LampOrder.Read(r);
+                if(huntSave)
+                {
+                    if(!grid.Guard.Won||grid.Pack==null)throw new InvalidDataException();
+                    grid.Arena=Hunt.Read(r);
+                }
                 if(r.BaseStream.Position!=r.BaseStream.Length)throw new InvalidDataException();
             }
             return grid;

@@ -36,7 +36,7 @@ public sealed partial class ValleyView : MonoBehaviour
     string LegacyPath { get { return Path.Combine(Application.persistentDataPath, world.Pack==null?"vale-contact-f1.dat":"vale-gather-p1.dat"); } }
 
     bool crafting,releaseButtons;
-    string SavePath {get{return world.Pack==null?CampPath:Path.Combine(Application.persistentDataPath,"vale-gale-p1.dat");}}
+    string SavePath {get{return world.Pack==null?CampPath:Path.Combine(Application.persistentDataPath,"vale-hunt-p1.dat");}}
     string LightingPath {get{return world.Pack==null?CampPath:Path.Combine(Application.persistentDataPath,"vale-lighting-p1.dat");}}
     string BasinPath {get{return world.Pack==null?CampPath:Path.Combine(Application.persistentDataPath,"vale-basin-p1.dat");}}
     string KeeperPath {get{return world.Pack==null?CampPath:Path.Combine(Application.persistentDataPath,"vale-keeper-p1.dat");}}
@@ -62,7 +62,7 @@ public sealed partial class ValleyView : MonoBehaviour
         world = new ValeGrid(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-freeBuild")<0);
         surface = new Material(landscape);
         trees=new[]{Paint("67432E"),Paint("175252"),Paint("49836A"),Paint("CC6132"),Paint("FFA644")};
-        CreateGuard();CreateEvents();CreateEcho();CreateGale();
+        CreateGuard();CreateEvents();CreateEcho();CreateHunt();CreateGale();
         Landmarks.Arch(Paint("D88B35"),Paint("12DFC1"));
         var sun = new GameObject("Dawn").AddComponent<Light>();
         sun.type = LightType.Directional;
@@ -201,7 +201,7 @@ public sealed partial class ValleyView : MonoBehaviour
         Debug.Log("DISCOVERY_PASS uncover, reveal, retain");
         TestKeeper();
         TestLighting();
-        TestEcho();TestGale();
+        TestEcho();TestGale();TestHunt();
         world=new ValeGrid();
         Reload();
         for(int s=1;s<=32;s*=2)
@@ -289,6 +289,12 @@ public sealed partial class ValleyView : MonoBehaviour
         {
             previewStrike=true;GaleSetup();
             EchoMove(new Vector3(33.5f,5.03f,21.08f),-9,20);windClock=1.45f;GaleFrame(0);yield return null;
+        }
+        if(System.Array.IndexOf(args,"-previewOnly")>=0&&System.Array.IndexOf(args,"-previewHunt")>=0)
+        {
+            previewStrike=true;HuntSetup();
+            for(int n=0;n<10;n++)HuntFrame(.1f,false);
+            yield return null;
         }
         yield return new WaitForEndOfFrame();
         var image=new Texture2D(Screen.width,Screen.height,TextureFormat.RGB24,false);

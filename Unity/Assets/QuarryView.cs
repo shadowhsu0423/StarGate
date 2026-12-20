@@ -45,6 +45,7 @@ public sealed partial class ValleyView
     }
     void ResetGuard()
     {
+        ResetHunt();
         world.Guard.Reset();clockMs=impactTime=recoil=0;spentSwing=safeCover=safeStep=hitRecovery=false;
         respawnSafe=false;
         HideSignals();
@@ -61,6 +62,7 @@ public sealed partial class ValleyView
         var chest=feet+Vector3.up*1.45f;
         bool awake=world.Pack!=null&&world.Discovery==2&&!guard.Won;
         machine.gameObject.SetActive(awake);
+        if(guard.Won){machine.gameObject.SetActive(false);HideSignals();HuntFrame(dt,Input.GetKeyDown(KeyCode.F)||pad.Interact);return;}
         if(!awake){HideSignals();warning.gameObject.SetActive(false);return;}
         if(respawnSafe)
         {
@@ -117,6 +119,7 @@ public sealed partial class ValleyView
     {
         if(!dig){spentSwing=false;return false;}
         if(spentSwing)return true;
+        if(world.Arena.Phase!=HuntPhase.Idle)return HuntCounter(ray,head,RewardPath);
         var guard=world.Guard;
         if(!machine.gameObject.activeSelf||!guard.Active)return false;
         var delta=Sentinel-ray.origin;
@@ -165,6 +168,7 @@ public sealed partial class ValleyView
     void DrawGuard()
     {
         var g=world.Guard;
+        if(g.Won&&DrawHunt())return;
         if(!g.Active&&!g.Won)return;
         bool near=Vector3.Distance(actor.transform.position+Vector3.up*EyeHeight,Sentinel)<=CounterReach;
         string instruction=safeCover?(chinese?"牆後安全 ":"Covered "):safeStep?(chinese?"已離開落點 ":"Clear "):(chinese?"離開紅圈！ ":"Move out! ");

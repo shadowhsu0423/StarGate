@@ -9,7 +9,7 @@ public sealed partial class TrialHud
     private Font font;
     private GUIStyle titleStyle, bodyStyle, centerTitleStyle, centerBodyStyle;
 
-    public void Draw(bool chinese, bool pad, bool playing, int view, int edits, string notice, bool linked, int loads, StarGate.World.FieldPack pack, byte selected,float stamina,string performance)
+    public void Draw(bool chinese, bool pad, bool playing, int view, int edits, string notice, StarGate.World.FieldPack pack, byte selected,float stamina,string performance)
     {
         EnsureInit();
         if(Event.current.type==EventType.KeyDown && Event.current.keyCode==KeyCode.F1)
@@ -25,15 +25,7 @@ public sealed partial class TrialHud
         try
         {
             if (!playing) { DrawPausePrompt(w, h, chinese, pad, notice); return; }
-            if(help||loads>0||linked)
-            {
-            DrawStatus(chinese, view, edits, notice);
-            Rect route=new Rect(w-412,16,396,62);
-            DrawPanel(route);
-            GUI.Label(new Rect(route.x+12,22,376,24), (chinese?"花渡  /  已送達 ":"Bloom Ferry  /  Delivered ")+loads,titleStyle);
-            GUI.Label(new Rect(route.x+12,48,376,24),linked?(chinese?"運輸中  ·  每趟綻開兩片花瓣":"In transit  /  Two petals per load"):
-                (chinese?"自由挑戰  ·  用建材接通青色雙台，留空上方":"Optional  /  Join jade pads with blocks, clear above"),bodyStyle);
-            }
+            if(help)DrawStatus(chinese, view, edits, notice);
             else if(!string.IsNullOrEmpty(notice))
             {
                 string simple=notice;
@@ -131,7 +123,7 @@ public sealed partial class TrialHud
         float bh = hasNotice ? 148f : 120f;
         Rect box = new Rect((w - 520f) * 0.5f, (h - bh) * 0.5f, 520f, bh);
         DrawPanel(box);
-        GUI.Label(new Rect(box.x, box.y + 14f, box.width, 32f), chinese ? "霧嶺谷　／　花渡" : "Mist Vale   /   Bloom Ferry", centerTitleStyle);
+        GUI.Label(new Rect(box.x, box.y + 14f, box.width, 32f), chinese ? "霧嶺谷　／　自由建造 C010" : "Mist Vale   /   Sandbox C010", centerTitleStyle);
         string start = pad ? (chinese ? "按 Start 開始與暫停" : "Press Start to Play / Pause") : (chinese ? "點擊畫面開始｜Esc 釋放滑鼠" : "Click to Start | Esc to Release");
         GUI.Label(new Rect(box.x, box.y + 52f, box.width, 26f), start, centerBodyStyle);
         GUI.Label(new Rect(box.x, box.y + 82f, box.width, 24f), chinese ? "WASD 移動　Shift 跑　B 鋪床　R 回家　F1 更多" : "WASD Move   Shift Run   B Bed   R Home   F1 Help", centerBodyStyle);

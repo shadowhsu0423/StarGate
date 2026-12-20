@@ -13,7 +13,6 @@ public sealed class ValleyView : MonoBehaviour
     public Shader landscape;
     const int Ground=1<<8, Terrain=Ground|(1<<9);
     readonly Dictionary<Vector2Int, MeshFilter> chunks=new Dictionary<Vector2Int, MeshFilter>();
-    SkyFerry ferry;
     Material surface;
     Material[] trees;
     ValeGrid world;
@@ -56,7 +55,6 @@ public sealed class ValleyView : MonoBehaviour
             Application.runInBackground = true;
         world = new ValeGrid(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-freeBuild")<0);
         surface = new Material(landscape);
-        ferry=new SkyFerry(Paint("EAA74D"),Paint("25E7D2"),Paint("FF6950"));
         trees=new[]{Paint("67432E"),Paint("175252"),Paint("49836A"),Paint("CC6132"),Paint("FFA644")};
         Landmarks.Arch(Paint("D88B35"),Paint("12DFC1"));
         var sun = new GameObject("Dawn").AddComponent<Light>();
@@ -195,6 +193,10 @@ public sealed class ValleyView : MonoBehaviour
         Rebuild(0,0);
         if(!Physics.Raycast(probe,Vector3.down,out hitTest,45,Ground)||Mathf.Abs(hitTest.point.y-13)>.01f)
             throw new System.Exception("Bridge collision");
+        if(GameObject.Find("Sunskate")!=null||GameObject.Find("Seed")!=null)throw new System.Exception("Unexpected delivery");
+        Debug.Log("SANDBOX_PASS bridge built without automatic delivery");
+        // Keep the experimental route fixture isolated to this diagnostic process.
+        var ferry=new SkyFerry(Paint("EAA74D"),Paint("25E7D2"),Paint("FF6950"));
         ferry.Connect(world.Route());
         ferry.Tick(2.6f);
         if(ferry.Loads!=1)throw new System.Exception("Delivery");
@@ -235,8 +237,6 @@ public sealed class ValleyView : MonoBehaviour
     void Reload()
     {
         CancelAction();
-        ferry.Reset();
-        ferry.Connect(world.Route());
         for(int x=-1;x<=1;x++)
             for(int z=-1;z<=1;z++)Rebuild(x,z);
         UpdateRoll();
@@ -397,7 +397,6 @@ public sealed class ValleyView : MonoBehaviour
         foreach(var c in dirty)Rebuild(c.x,c.y);
         UpdateRoll();
         Physics.SyncTransforms();
-        ferry.Connect(world.Route());
     }
     void Changed(Vector3Int cell)
     {
@@ -547,7 +546,6 @@ public sealed class ValleyView : MonoBehaviour
         }
         if (Input.GetKeyDown(KeyCode.V) || pad.ChangeView) { CancelAction();view = (view+1)%3; }
         effects.Tick(Time.deltaTime);
-        ferry.Tick(Time.deltaTime);
         yaw += Input.GetAxisRaw("Mouse X") * 2 + pad.Look.x * 135 * Time.deltaTime;
         pitch = Mathf.Clamp(pitch - Input.GetAxisRaw("Mouse Y") * 2 - pad.Look.y * 110 * Time.deltaTime,-80,85);
         Vector3 move = new Vector3(Input.GetAxisRaw("Horizontal")+pad.Move.x,0,Input.GetAxisRaw("Vertical")+pad.Move.y);
@@ -587,6 +585,6 @@ public sealed class ValleyView : MonoBehaviour
     {
         if(crafting){hud.DrawWorkshop(world,chinese,pad.Connected);return;}
         bool active=previewStrike||Cursor.lockState==CursorLockMode.Locked;
-        hud.Draw(chinese,pad.Connected,active,view,world.Count,Time.unscaledTime<until?notice:active?Label():"",ferry.Linked,ferry.Loads,world.Pack,material,stamina.Current,performance);
+        hud.Draw(chinese,pad.Connected,active,view,world.Count,Time.unscaledTime<until?notice:active?Label():"",world.Pack,material,stamina.Current,performance);
     }
 }

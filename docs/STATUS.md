@@ -1,8 +1,12 @@
 # 交接紀錄 ｜ 2026-12-20 台灣
 
+## C010 ｜ 固定整格，正常遊玩停用花渡
+
+同層 Codex-C010/local/Trial-6ZWElA/Builds/StarGate.exe，基準 9264cc0。截圖 Trial-WSf0GQ 是 C005 舊實驗版，C009 仍有花渡計數無限增加的問題。移除一般模式的花渡物件、循環、路徑更新及提示，保留診斷專用測試。按 A09 維持固定整格及按住挖掘。手動玩感待確認。C010 的 FieldPackTests 包含舊站點採集、改建與存讀，local/all.log 通過，Unity smoke.log 的 SANDBOX_PASS 已驗證接通後沒有自動運送。詳見 [P1](P1.md)，舊檔限制亦見該頁。後續開發不把花渡列為已確認玩法。
+
 ## C009 ｜ 隨身製造與耐久，待真人試玩
 
-目前試玩入口在同層 Codex-C009/local/Trial-coBO1Z/Builds/StarGate.exe。操作與限制見 [P1](P1.md)。原六景美術目標保留，依本人指示延後美術，未調整世界觀。以下舊版試玩路徑只供回溯。
+先前試玩入口在同層 Codex-C009/local/Trial-coBO1Z/Builds/StarGate.exe。操作與限制見 [P1](P1.md)。原六景美術目標保留，依本人指示延後美術，未調整世界觀。以下舊版試玩路徑只供回溯。
 
 基準 aaa2214，任務見 [C009](../tasks/C009.json)。採用 G011、G013、G052。舊存檔推算庫存無法反映已耗用的製造材料，改為同檔保存背包與耐久並測舊檔遷移。Gemini 經本機聊天室介面獨立審查製造及存讀片段，未指出材料複製問題，未涵蓋全部相依程式，紀錄在 Codex-C009/local/workshop-review.txt。初次紀錄因目錄尚未建立而失敗，建立後連同存讀片段複核。測試初版將 IEnumerable 誤當陣列，改用 Any。
 

@@ -26,7 +26,7 @@ namespace StarGate.World
             {
                 int a=x+(across?d:0),c=z+(across?0:d);
                 byte floor=grid.Block(a,y-1,c);
-                if(floor==0||floor==ValeGrid.Mixed||ValeGrid.Dock(a,y-1,c))return false;
+                if(floor==0||floor==ValeGrid.Mixed||(grid.Pack==null&&ValeGrid.Dock(a,y-1,c)))return false;
                 for(int j=0;j<3;j++)if(grid.Block(a,y+j,c)!=0)return false;
             }
             return true;

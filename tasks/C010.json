@@ -1,0 +1,26 @@
+{
+  "id": "C010",
+  "provider": "codex",
+  "goal": "固定整格試玩入口與花渡隔離",
+  "files": [
+    "Unity/Assets/ValleyView.cs",
+    "Unity/Assets/TrialHud.cs",
+    "src/World/ValeGrid.cs",
+    "src/World/BlockWork.cs",
+    "src/World/Camp.cs",
+    "tests/World/FieldPackTests.cs",
+    "docs/STATUS.md",
+    "docs/P1.md"
+  ],
+  "depends": [
+    "C009"
+  ],
+  "context": "A09 固定格，P03 未確認",
+  "constraints": "保留測試及舊存檔，不關閉玩家程序",
+  "expected": "一般試玩無自動配送，原平台可採集",
+  "acceptance": [
+    "無形狀尺寸控制",
+    "舊平台採集存讀",
+    "既有回歸及試玩執行檔"
+  ]
+}

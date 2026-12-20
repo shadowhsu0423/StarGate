@@ -23,7 +23,7 @@ namespace StarGate.World
         public bool Mine(ValeGrid grid,int x,int y,int z,float seconds)
         {
             byte m=grid.Block(x,y,z);
-            if(m<1||m>4||!ValeGrid.Valid(x*8,y*8,z*8,8)||!(seconds>0))
+            if(m<1||m>4||!ValeGrid.Valid(x*8,y*8,z*8,8,grid.Pack==null)||!(seconds>0))
             {Cancel();return false;}
             int key=ValeGrid.Key(x,y,z);
             bool first=target!=key||previous!=m;

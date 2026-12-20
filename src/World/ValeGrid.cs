@@ -73,10 +73,11 @@ namespace StarGate.World
             cells[k]=b;
             if(initial[k]!=b)changed.Add(k);else changed.Remove(k);
         }
-        public static bool Valid(int x,int y,int z,int s)
+        public static bool Valid(int x,int y,int z,int s,bool protectDocks=true)
         {
             if(s<1||s>32||(s&(s-1))!=0||x< -256||x>512-s||z< -256||z>512-s||y<8||y>256-s)return false;
             if(x%s!=0||y%s!=0||z%s!=0)return false;
+            if(!protectDocks)return true;
             for(int i=x>>3;i<=(x+s-1)>>3;i++)
             for(int j=y>>3;j<=(y+s-1)>>3;j++)
             for(int k=z>>3;k<=(z+s-1)>>3;k++)if(Dock(i,j,k))return false;
@@ -84,7 +85,7 @@ namespace StarGate.World
         }
         public byte[] Copy(int x,int y,int z,int s)
         {
-            if(!Valid(x,y,z,s))return null;
+            if(!Valid(x,y,z,s,Pack==null))return null;
             var result=new byte[s*s*s];
             for(int n=0;n<result.Length;n++)result[n]=Read(x+n%s,y+n/s/s,z+n/s%s);
             return result;
@@ -95,7 +96,7 @@ namespace StarGate.World
             LastError=InventoryError.None;
             if(Camp.Bound&&s==8&&material!=0&&Camp.Contains(x>>3,y>>3,z>>3))return false;
             if(Pack!=null&&(s!=8||shape!=0||stamp!=null))return false;
-            if(!Valid(x,y,z,s)||material>4||shape<0||shape>2)return false;
+            if(!Valid(x,y,z,s,Pack==null)||material>4||shape<0||shape>2)return false;
             if(stamp!=null&&(stamp.Length!=s*s*s||Array.Exists(stamp,b=>b>4)))return false;
             var writes=new Dictionary<int,byte[]>();
             for(int j=0;j<s;j++)
@@ -259,7 +260,7 @@ namespace StarGate.World
                 for(int i=0;i<count;i++)
                 {
                     int k=r.ReadInt32();byte b=r.ReadByte();
-                    if(k<0||k>=grid.cells.Length||k%32==0||Dock(X(k),k%32,Z(k))||grid.changed.Contains(k))throw new InvalidDataException();
+                    if(k<0||k>=grid.cells.Length||k%32==0||(version!=CraftMagic&&Dock(X(k),k%32,Z(k)))||grid.changed.Contains(k))throw new InvalidDataException();
                     var data=b==Mixed?r.ReadBytes(512):new byte[]{b};
                     if((b==Mixed&&data.Length!=512)||Array.Exists(data,v=>v>4))throw new InvalidDataException();
                     if(grid.Pack!=null)

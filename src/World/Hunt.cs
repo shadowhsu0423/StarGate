@@ -18,7 +18,17 @@ namespace StarGate.World
         public int Lives {get;private set;}
         public int Left {get;private set;}
         public int Drop {get;private set;}
-        bool first;
+        bool first,braced;
+        public bool Braced {get{return Phase==HuntPhase.Aim&&braced;}}
+        // A quick hit does not postpone the incoming attack or retarget it.
+        public HuntEvent QuickStrike()
+        {
+            if(Phase!=HuntPhase.Aim||braced)return HuntEvent.None;
+            braced=true;
+            Hp=Math.Max(0,Hp-1-(first&&Best>=2?1:0));first=false;
+            if(Hp>0)return HuntEvent.Strike;
+            Phase=HuntPhase.Down;return HuntEvent.Break;
+        }
         public static int Tier(int roll,int streak)
         {
             if(roll<0||roll>99||streak<0||streak>4)throw new ArgumentOutOfRangeException();
@@ -33,7 +43,7 @@ namespace StarGate.World
             first=true;Aim();
             return true;
         }
-        void Aim(){Phase=HuntPhase.Aim;Left=Sweeper?1450:1050;}
+        void Aim(){braced=false;Phase=HuntPhase.Aim;Left=Sweeper?1450:1050;}
         public void Leave(){Phase=HuntPhase.Idle;Left=Hp=Lives=Drop=0;}
         public HuntEvent Tick(int ms,bool covered,float feetY,float distanceSquared)
         {

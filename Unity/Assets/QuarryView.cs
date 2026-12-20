@@ -128,7 +128,7 @@ public sealed partial class ValleyView
             Vector3.Distance(head,Sentinel)>CounterReach||!ClearShot(head)||!ClearShot(ray.origin))return false;
         CancelAction();
         var ev=guard.Counter();
-        if(ev==Pulse.None)return true;
+        if(ev==Pulse.None){Deflect(ray);return true;}
         spentSwing=true;
         effects.Hit(Sentinel,-ray.direction,4,true);
         if(ev==Pulse.Won)
@@ -180,7 +180,7 @@ public sealed partial class ValleyView
         string line=g.Won?(chinese?"震盪核心  ":"Pulse core  ")+g.Charge+"/2":
             (chinese?"守衛 ":"Guard ")+g.Armour+(chinese?"    抵抗 ":"    Resolve ")+g.Resolve+"    "+
             (g.Warning?instruction+((Quarry.Windup-g.Elapsed)/1000f).ToString("0.0"):
-            g.Vulnerable?(safeCover?(chinese?"繞出掩體反擊":"Step out to strike"):near?(chinese?(pad.Connected?"瞄準青核按 RT":"瞄準青核按左鍵"):"Aim at cyan core and attack"):(chinese?"靠近核心反擊":"Close in and attack")):
+            g.Vulnerable?(safeCover?(chinese?"繞出掩體反擊":"Step out to strike"):near?(chinese?(pad.Connected?"瞄準青核按 RT":"點一下青核"):"Aim at cyan core and attack"):(chinese?"靠近核心反擊":"Close in and attack")):
             hitRecovery?(chinese?"中擊，下一輪再閃":"Hit! Dodge the next strike"):
             (chinese?"護甲破裂":"Armour cracked"));
         if(g.Reflected)line=(chinese?"回震！ ":"Return! ")+line;

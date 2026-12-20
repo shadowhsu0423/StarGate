@@ -142,7 +142,9 @@ public sealed partial class ValleyView
     {
         if(!NearBridge()||view==2)return false;
         string label="";
-        if(atForge)label=(pad.Connected?(chinese?"十字右":"D-right"):"F")+(chinese?"　取出青晶":"  Take jade");
+        if(wasMining||currentHand==HandAction.Windup||currentHand==HandAction.Tap)
+            label=wasMining?(chinese?"挖掘中 · 放開停止":"Digging · Release to stop"):(pad.Connected?(chinese?"按住 RT 挖掘":"Hold RT to dig"):(chinese?"按住左鍵挖掘":"Hold LMB to dig"));
+        else if(atForge)label=(pad.Connected?(chinese?"十字右":"D-right"):"F")+(chinese?"　取出青晶":"  Take jade");
         else if(world.Arrived)label=chinese?"爐火亮了，靠近爐子取青晶":"The kiln is lit. Approach it for jade.";
         else if(cartState==CartState.Player)label=chinese?"讓出車道，礦車就能通過":"Step off the track to let the cart pass";
         else if(cartState==CartState.Obstacle)label=chinese?"車道被擋住了，移開障礙物":"Clear the cart track";

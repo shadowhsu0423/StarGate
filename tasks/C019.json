@@ -1,0 +1,31 @@
+{
+  "id": "C019",
+  "provider": "codex",
+  "depends": [
+    "C018"
+  ],
+  "goal": "左鍵與 RT 輕按出手、按住挖掘，避免誤拆與自動反擊",
+  "context": "G261、戰鬥與打寶及測試頻道，沿用 C018 試玩分支",
+  "constraints": "不加新按鍵、不改存檔格式、不穿牆、不改舊執行檔",
+  "expected": "獨立 Windows 版，打空、擋下、破甲與挖掘可區分",
+  "acceptance": [
+    "按住不轉攻擊、不因落空誤挖",
+    "手把鍵鼠互切失焦和幀率測試",
+    "Unity 檢查擊中、破甲、挖掘和放置"
+  ],
+  "files": [
+    "src/World/StrikeInput.cs",
+    "src/World/Hunt.cs",
+    "tests/World/StrikeInputTests.cs",
+    "Unity/Assets/StrikeView.cs",
+    "Unity/Assets/ValleyView.cs",
+    "Unity/Assets/TrialHud.cs",
+    "Unity/Assets/QuarryView.cs",
+    "Unity/Assets/HuntView.cs",
+    "Unity/Assets/BridgeView.cs",
+    "Unity/Assets/EchoView.cs",
+    "docs/P1.md",
+    "docs/GDD.md",
+    "docs/STATUS.md"
+  ]
+}

@@ -19,12 +19,22 @@ public sealed partial class ValleyView
     float nextRing,surge,pingTime,shine;
     int oreKey=-1;
     bool canClaim;
-    string RewardPath {get{return Path.Combine(Application.persistentDataPath,world.BridgeMap?"vale-bridge-reward-p1.dat":"vale-hunt-reward-p1.dat");}}
+    string RewardPath {get{return Path.Combine(Application.persistentDataPath,sparring?"vale-practice-reward-p1.dat":world.BridgeMap?"vale-strike-reward-p1.dat":"vale-hunt-reward-p1.dat");}}
     string ReadPath()
     {
         if(world.Pack!=null&&File.Exists(RewardPath)&&(!File.Exists(SavePath)||
             File.GetLastWriteTimeUtc(RewardPath)>File.GetLastWriteTimeUtc(SavePath)))return RewardPath;
-        if(world.BridgeMap)return SavePath;
+        if(world.BridgeMap)
+        {
+            if(!sparring&&!File.Exists(SavePath))
+            {
+                string manual18=Path.Combine(Application.persistentDataPath,"vale-bridge-p1.dat");
+                string auto18=Path.Combine(Application.persistentDataPath,"vale-bridge-reward-p1.dat");
+                if(File.Exists(auto18)&&(!File.Exists(manual18)||File.GetLastWriteTimeUtc(auto18)>File.GetLastWriteTimeUtc(manual18)))return auto18;
+                if(File.Exists(manual18))return manual18;
+            }
+            return SavePath;
+        }
         if(world.Pack!=null&&!File.Exists(SavePath))
         {
             string manual=Path.Combine(Application.persistentDataPath,"vale-gale-p1.dat");

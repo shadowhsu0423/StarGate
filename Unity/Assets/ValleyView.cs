@@ -36,7 +36,8 @@ public sealed partial class ValleyView : MonoBehaviour
     string LegacyPath { get { return Path.Combine(Application.persistentDataPath, world.Pack==null?"vale-contact-f1.dat":"vale-gather-p1.dat"); } }
 
     bool crafting,releaseButtons;
-    string SavePath {get{return world.Pack==null?CampPath:Path.Combine(Application.persistentDataPath,world.BridgeMap?"vale-bridge-p1.dat":"vale-hunt-p1.dat");}}
+    bool sparring;
+    string SavePath {get{return world.Pack==null?CampPath:Path.Combine(Application.persistentDataPath,sparring?"vale-practice-p1.dat":world.BridgeMap?"vale-strike-p1.dat":"vale-hunt-p1.dat");}}
     string LightingPath {get{return world.Pack==null?CampPath:Path.Combine(Application.persistentDataPath,"vale-lighting-p1.dat");}}
     string BasinPath {get{return world.Pack==null?CampPath:Path.Combine(Application.persistentDataPath,"vale-basin-p1.dat");}}
     string KeeperPath {get{return world.Pack==null?CampPath:Path.Combine(Application.persistentDataPath,"vale-keeper-p1.dat");}}
@@ -61,6 +62,12 @@ public sealed partial class ValleyView : MonoBehaviour
             Application.runInBackground = true;
         world = new ValeGrid(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-freeBuild")<0,System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-trialCheck")<0);
         if(world.BridgeMap){yaw=180;pitch=38.5f;material=3;}
+        sparring=world.BridgeMap&&System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-sparring")>=0;
+        if(sparring)
+        {
+            world.Edit(96,104,112,8,0);world.Edit(96,96,112,8,0);
+            world.Guard.Won=true;yaw=0;pitch=0;
+        }
         surface = new Material(landscape);
         trees=new[]{Paint("67432E"),Paint("175252"),Paint("49836A"),Paint("CC6132"),Paint("FFA644")};
         CreateGuard();CreateEvents();CreateEcho();CreateHunt();CreateGale();
@@ -93,7 +100,7 @@ public sealed partial class ValleyView : MonoBehaviour
         avatar.transform.localPosition = actor.center;
         avatar.transform.localScale = new Vector3(.84f,1.5f,.84f);
         avatar.GetComponent<Renderer>().sharedMaterial = Paint("B82F30");
-        CreateLighting();CreateBridge();
+        CreateLighting();CreateBridge();CreateStriker();
         Reload();
         PositionCamera();
         if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-trialCheck") >= 0)
@@ -202,7 +209,7 @@ public sealed partial class ValleyView : MonoBehaviour
         Debug.Log("DISCOVERY_PASS uncover, reveal, retain");
         TestKeeper();
         TestLighting();
-        TestEcho();TestGale();TestHunt();TestBridge();
+        TestEcho();TestGale();TestHunt();TestBridge();TestStriker();
         world=new ValeGrid();
         Reload();
         for(int s=1;s<=32;s*=2)
@@ -301,6 +308,17 @@ public sealed partial class ValleyView : MonoBehaviour
         {
             previewStrike=true;BridgeFrame(0);yield return null;
         }
+        if(System.Array.IndexOf(args,"-previewOnly")>=0&&System.Array.IndexOf(args,"-previewSwing")>=0)
+        {
+            previewStrike=true;HuntSetup();StrikeFrame(.016f,false,false,false);StrikeFrame(.016f,true,false,false);
+            AnimateStriker(.085f);yield return null;
+        }
+        if(System.Array.IndexOf(args,"-previewOnly")>=0&&System.Array.IndexOf(args,"-previewDig")>=0)
+        {
+            previewStrike=true;StrikeFrame(.02f,false,false,false);
+            for(int i=0;i<10;i++){StrikeFrame(.05f,true,false,false);BridgeFrame(0);AnimateStriker(.05f);}
+            yield return null;
+        }
         yield return new WaitForEndOfFrame();
         var image=new Texture2D(Screen.width,Screen.height,TextureFormat.RGB24,false);
         image.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);
@@ -380,7 +398,7 @@ public sealed partial class ValleyView : MonoBehaviour
     {
         ResetGuard();
         cameraView=-1;
-        ResetBridge();
+        ResetBridge();ResetStriker();
         var safe=world.Camp.Resolve();
         CancelAction();
         actor.enabled=false;
@@ -396,6 +414,11 @@ public sealed partial class ValleyView : MonoBehaviour
             if(Physics.Raycast(new Vector3(16.5f,40,8.5f),Vector3.down,out top,45,Terrain))
                 actor.transform.position=top.point+Vector3.up*.025f;
             Tell("附近無安全落點，已返回地表","No clear space. Returned to surface.");
+        }
+        if(sparring&&!world.Camp.Bound&&world.Block(10,11,12)!=0&&world.Block(10,12,12)==0&&
+           world.Block(10,13,12)==0&&world.Block(10,14,12)==0)
+        {
+            actor.transform.position=new Vector3(10.5f,12.03f,12.5f);yaw=0;pitch=0;
         }
         actor.enabled=true;
         jump=JumpWindow.CreateInitialState();
@@ -487,7 +510,7 @@ public sealed partial class ValleyView : MonoBehaviour
     }
     void CancelAction()
     {
-        laying=false;
+        hands.Interrupt();laying=false;
         StopMining();
     }
     void Mark(HashSet<Vector2Int> dirty,int x,int z)
@@ -606,8 +629,7 @@ public sealed partial class ValleyView : MonoBehaviour
             if(Pick(ray,head,out hit,out a,out n))material=world.Block(a.x,a.y,a.z);
             CancelAction();return;
         }
-        if(TryCounter(ray,head,Input.GetMouseButton(0)||pad.Dig))return;
-        Act(ray,head,Input.GetMouseButton(0)||pad.Dig,Input.GetMouseButton(1)||pad.Place,Time.deltaTime);
+        StrikeFrame(Time.deltaTime,Input.GetMouseButton(0),pad.Dig,Input.GetMouseButton(1)||pad.Place);
     }
 
     string DiscoveryText(bool zh)
@@ -716,7 +738,7 @@ public sealed partial class ValleyView : MonoBehaviour
         LampFrame(Time.deltaTime);
         if(orderOpen)return;
         if(view!=2&&!pushed)Controls();else CancelAction();
-        BridgeFrame(Time.deltaTime);
+        BridgeFrame(Time.deltaTime);AnimateStriker(Time.deltaTime);
     }
 
     void OnGUI()
@@ -729,8 +751,10 @@ public sealed partial class ValleyView : MonoBehaviour
         }
         if(crafting){hud.DrawWorkshop(world,chinese,pad.Connected);return;}
         bool active=previewStrike||Cursor.lockState==CursorLockMode.Locked;
+        hud.Sparring=sparring;hud.Fighting=world.Guard.Active||world.Arena.Phase!=HuntPhase.Idle;
         hud.BridgeFocus=NearBridge();
-        hud.Draw(chinese,pad.Connected,active,view,world.Count,DiscoveryText(chinese)+(world.Discovery!=0&&world.BellDiscovered?(chinese?"  ·  古鐘":"  / Bell"):""),Time.unscaledTime<until?notice:active&&!NearBridge()?Label():"",world.Pack,material,stamina.Current,performance);
+        hud.HandHint=HandHint();hud.Mining=work.Progress;
+        hud.Draw(chinese,pad.Connected,active,view,world.Count,DiscoveryText(chinese)+(world.Discovery!=0&&world.BellDiscovered?(chinese?"  ·  古鐘":"  / Bell"):""),Time.unscaledTime<until?notice:active&&!NearBridge()&&!hud.Fighting?Label():"",world.Pack,material,stamina.Current,performance);
         if(active){DrawGuard();if(!BridgeHint()&&!DrawLampHint())DrawEventHint();}
     }
 }

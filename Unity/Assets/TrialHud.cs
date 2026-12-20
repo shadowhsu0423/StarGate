@@ -9,7 +9,9 @@ public sealed partial class TrialHud
     private Font font;
     private GUIStyle titleStyle, bodyStyle, centerTitleStyle, centerBodyStyle;
 
-    public bool BridgeFocus;
+    public bool BridgeFocus,Fighting,Sparring;
+    public string HandHint;
+    public float Mining;
     public void Draw(bool chinese, bool pad, bool playing, int view, int edits, string clue, string notice, StarGate.World.FieldPack pack, byte selected,float stamina,string performance)
     {
         EnsureInit();
@@ -25,6 +27,12 @@ public sealed partial class TrialHud
         GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
         try
         {
+            if(!playing&&Sparring)
+            {
+                DrawPanel(new Rect(w*.5f-190,h-97,380,58));
+                GUI.Label(new Rect(w*.5f-190,h-97,380,58),chinese?(pad?"按 Start 進入練習場":"點一下，進入練習場"):(pad?"Start · Practice":"Click to practice"),centerTitleStyle);
+                return;
+            }
             if (!playing&&BridgeFocus){DrawPanel(new Rect(w*.5f-178,h-97,356,58));GUI.Label(new Rect(w*.5f-178,h-97,356,58),chinese?(pad?"按 Start 進入山谷":"點一下，進入山谷"):(pad?"Start · Enter valley":"Click to enter valley"),centerTitleStyle);return;}
             if (!playing) { DrawPausePrompt(w, h, chinese, pad, pack!=null&&string.IsNullOrEmpty(notice)?(chinese?"右前方木堆尋古鐘 · 右側工坊 · F 或十字右":"Bell by timber ahead right · F / D-right"):notice); return; }
             if(help)
@@ -42,7 +50,7 @@ public sealed partial class TrialHud
                 DrawPanel(new Rect(18,18,310,36));
                 GUI.Label(new Rect(30,22,294,28),simple,titleStyle);
             }
-            if(pack!=null&&view!=2)
+            if(pack!=null&&view!=2&&(!Fighting||help))
             {
                 float left=(w-416)*.5f;
                 int tool=pack.ActivePick;
@@ -86,12 +94,18 @@ public sealed partial class TrialHud
             {
                 string hint=pad?(chinese?"按住 RT 挖   LT 放   X 換材料   Y 視角":"Hold RT to Dig   LT Place   X Material   Y View"):
                     (chinese?"按住左鍵挖     右鍵放     滾輪換材料     F1 更多":"Hold left to dig     Right place     Wheel material     F1 more");
+                if(!string.IsNullOrEmpty(HandHint))hint=HandHint;
                 if(view==2)hint=pad?(chinese?"Y 回到角色":"Y Return"):(chinese?"V 回到角色":"V Return");
                 DrawPanel(new Rect(w*.5f-252,h-60,504,40));
                 GUI.Label(new Rect(w*.5f-250,h-56,500,32),hint,centerBodyStyle);
             }
             if (view != 2)
             {
+                if(Mining>0)
+                {
+                    GUI.color=PanelBg;GUI.DrawTexture(new Rect(w*.5f-35,h*.5f+20,70,5),Texture2D.whiteTexture);
+                    GUI.color=Gold;GUI.DrawTexture(new Rect(w*.5f-34,h*.5f+21,68*Mining,3),Texture2D.whiteTexture);
+                }
                 GUI.color = Gold;
                 GUI.DrawTexture(new Rect(w * 0.5f - 8f, h * 0.5f - 1f, 16f, 2f), Texture2D.whiteTexture);
                 GUI.DrawTexture(new Rect(w * 0.5f - 1f, h * 0.5f - 8f, 2f, 16f), Texture2D.whiteTexture);
@@ -161,7 +175,7 @@ public sealed partial class TrialHud
         float bh = hasNotice ? 148f : 120f;
         Rect box = new Rect((w - 520f) * 0.5f, (h - bh) * 0.5f, 520f, bh);
         DrawPanel(box);
-        GUI.Label(new Rect(box.x, box.y + 14f, box.width, 32f), chinese ? "霧嶺谷　／　自由建造 C018" : "Mist Vale   /   Sandbox C018", centerTitleStyle);
+        GUI.Label(new Rect(box.x, box.y + 14f, box.width, 32f), chinese ? "霧嶺谷　／　自由建造 C019" : "Mist Vale   /   Sandbox C019", centerTitleStyle);
         string start = pad ? (chinese ? "按 Start 開始與暫停" : "Press Start to Play / Pause") : (chinese ? "點擊畫面開始｜Esc 釋放滑鼠" : "Click to Start | Esc to Release");
         GUI.Label(new Rect(box.x, box.y + 52f, box.width, 26f), start, centerBodyStyle);
         GUI.Label(new Rect(box.x, box.y + 82f, box.width, 24f), chinese ? "WASD 移動　Shift 跑　B 鋪床　R 回家　F1 更多" : "WASD Move   Shift Run   B Bed   R Home   F1 Help", centerBodyStyle);

@@ -111,7 +111,7 @@ public sealed partial class ValleyView
         Vector3 forward=Vector3.ProjectOnPlane(Sentinel-feet,Vector3.up);
         if(forward.sqrMagnitude>.001f)huntRoot.rotation=Quaternion.LookRotation(forward);
         huntCore.localRotation=Quaternion.Euler(45,Time.time*130,45);
-        huntCore.GetComponent<Renderer>().sharedMaterial=aiming?hot:quartz;
+        huntCore.GetComponent<Renderer>().sharedMaterial=aiming?(h.Braced?brass:hot):quartz;
         cleaver.localScale=new Vector3(aiming?.8f+h.Left*.00027f:1.42f,1,1);
         lancer.localRotation=Quaternion.Euler(0,0,aiming?Time.time*95:0);
     }
@@ -133,11 +133,14 @@ public sealed partial class ValleyView
         float t=Vector3.Dot(Sentinel-ray.origin,ray.direction);
         if(t<=0||(ray.GetPoint(t)-Sentinel).sqrMagnitude>1.1f)return false;
         CancelAction();
-        if(h.Phase!=HuntPhase.Open||Vector3.Distance(head,Sentinel)>CounterReach||!ClearShot(head)||!ClearShot(ray.origin))return true;
+        if(Vector3.Distance(head,Sentinel)>CounterReach||!ClearShot(head)||!ClearShot(ray.origin))return true;
+        bool quick=h.Phase==HuntPhase.Aim;
+        var result=quick?h.QuickStrike():h.Strike();
+        if(result==HuntEvent.None){Deflect(ray);return true;}
         spentSwing=true;
         effects.Hit(Sentinel,-ray.direction,4,true);
-        if(h.Strike()==HuntEvent.Break)CollectHunt(path);
-        else{LockHunt();PlayPulse(.85f);}
+        if(result==HuntEvent.Break)CollectHunt(path);
+        else{if(!quick)LockHunt();PlayPulse(quick?1.22f:.85f);}
         return true;
     }
     bool DrawHunt()
@@ -151,17 +154,17 @@ public sealed partial class ValleyView
         {
             string gear=(chinese?"戰臂":"Arm")+" Lv."+h.Level+(h.Level<5?" "+h.Xp+"/"+h.Next:" MAX");
             if(rewardSeconds>0)
-                line=(lastTier==3?(chinese?"史詩 · 抵抗 +1":"Epic · Life +1"):lastTier==2?(chinese?"稀有 · 首擊 +1":"Rare · Opener +1"):(chinese?"普通零件":"Common part"))+"   "+gear;
+                line=(lastTier==3?(chinese?"史詩 · 生命 +1":"Epic · Life +1"):lastTier==2?(chinese?"稀有 · 首擊 +1":"Rare · Opener +1"):(chinese?"普通零件":"Common part"))+"   "+gear;
             else if(offer)line=key+(chinese?" 挑戰":" Duel ")+foe+"   "+gear+(h.Streak==4?(chinese?" · 保底":" · Rare+"):"");
             else return false;
         }
         else
         {
             bool aimed=h.Phase==HuntPhase.Aim;
-            string action=aimed?(h.Sweeper?(h.Left>620?(chinese?"橫掃蓄力":"Sweep soon"):(chinese?"現在跳！":"Jump now!")):(chinese?"離開紅圈":"Move out"))+" "+(h.Left/1000f).ToString("0.0"):
+            string action=aimed?(h.Sweeper?(h.Left>620?(chinese?"準備跳過橫掃":"Sweep soon"):(chinese?"現在跳！":"Jump now!")):(chinese?"離開紅圈":"Move out"))+" "+(h.Left/1000f).ToString("0.0")+(chinese?" 秒":"s"):
                 Vector3.Distance(actor.transform.position+Vector3.up*EyeHeight,Sentinel)>CounterReach?(chinese?"靠近反擊":"Move closer"):
                 (chinese?(pad.Connected?"瞄準青核 RT":"瞄準青核 左鍵"):"Hit cyan core");
-            line=foe+" "+h.Hp+(chinese?"   抵抗 ":"   Life ")+h.Lives+"   "+action;
+            line=foe+(chinese?" 生命 ":" HP ")+h.Hp+(chinese?"   你的生命 ":"   Your HP ")+h.Lives+"   "+action;
         }
         hud.DrawThreat(line,h.Phase==HuntPhase.Aim,h.Phase==HuntPhase.Open,recoil,impactTime,false);
         return true;

@@ -11,7 +11,7 @@ namespace StarGate.World
         readonly byte[] cells=new byte[96*96*32];
         readonly Dictionary<int,byte[]> details=new Dictionary<int,byte[]>();
         readonly HashSet<int> changed=new HashSet<int>();
-        readonly List<Dictionary<int,byte[]>> history=new List<Dictionary<int,byte[]>>();
+        readonly List<Stroke> history=new List<Stroke>();
         readonly byte[] initial;
         public int Count { get{return changed.Count;} }
         public static int Key(int x,int y,int z){return ((z+32)*96+x+32)*32+y;}
@@ -137,12 +137,21 @@ namespace StarGate.World
                 if(packHistory.Count>24)packHistory.RemoveAt(0);
                 Pack=next;
             }
-            if(start)history.Add(new Dictionary<int,byte[]>());
+            if(start)history.Add(new Stroke());
             if(history.Count>24)history.RemoveAt(0);
             var undo=history[history.Count-1];
             foreach(var pair in writes)
             {
-                if(!undo.ContainsKey(pair.Key))undo.Add(pair.Key,Snapshot(pair.Key));
+                if(!undo.ContainsKey(pair.Key))
+                {
+                    undo.Add(pair.Key,Snapshot(pair.Key));
+                    if(relaid.Contains(pair.Key))undo.Rebuilt.Add(pair.Key);
+                }
+                if(Pack!=null)
+                {
+                    relaid.Remove(pair.Key);
+                    if(material!=0&&material==initial[pair.Key])relaid.Add(pair.Key);
+                }
                 Set(pair.Key,pair.Value);
             }
             Camp.CheckSupport();
@@ -160,7 +169,11 @@ namespace StarGate.World
             }
             var last=history[history.Count-1];
             history.RemoveAt(history.Count-1);
-            foreach(var p in last)Set(p.Key,p.Value);
+            foreach(var p in last)
+            {
+                Set(p.Key,p.Value);
+                if(last.Rebuilt.Contains(p.Key))relaid.Add(p.Key);else relaid.Remove(p.Key);
+            }
             InspectSeal(Discovery);
             Camp.CheckSupport();
             return last.Keys;
@@ -216,7 +229,7 @@ namespace StarGate.World
             using(var m=new MemoryStream())
             using(var w=new BinaryWriter(m))
             {
-                w.Write(Pack!=null?(Lamps.Started?LampMagic:BasinMagic):Camp.Bound?CampMagic:Magic);
+                w.Write(Pack!=null?(EchoSave?EchoMagic:Lamps.Started?LampMagic:BasinMagic):Camp.Bound?CampMagic:Magic);
                 if(Pack!=null)
                 {
                     w.Write((byte)(Camp.Bound?(Camp.Across?3:1):1));
@@ -235,6 +248,7 @@ namespace StarGate.World
                     w.Write(k);w.Write(cells[k]);
                     if(cells[k]==Mixed)w.Write(details[k]);
                 }
+                if(Pack!=null&&EchoSave)WriteEcho(w);
                 if(Pack!=null&&Lamps.Started)Lamps.Write(w);
                 w.Flush();
                 var packed=SaveEnvelope.Wrap(m.ToArray());
@@ -252,7 +266,8 @@ namespace StarGate.World
             {
                 int version=r.ReadInt32();
                 bool lampSave=version==LampMagic;
-                bool basinSave=lampSave||version==BasinMagic;
+                bool echoSave=version==EchoMagic;
+                bool basinSave=echoSave||lampSave||version==BasinMagic;
                 bool discoverySave=version==DiscoveryMagic||basinSave;
                 if(discoverySave)version=CraftMagic;
                 if(version!=Magic&&version!=FieldMagic&&version!=CampMagic&&version!=CraftMagic)throw new InvalidDataException();
@@ -301,6 +316,7 @@ namespace StarGate.World
                     grid.RestoreDiscovery(stage==4?2:stage);
                 }
                 if(bed>=0&&!grid.Camp.Pitch(X(bed),bed%32,Z(bed),(flags&2)!=0))throw new InvalidDataException();
+                if(echoSave)lampSave=grid.ReadEcho(r);
                 if(lampSave)grid.Lamps=LampOrder.Read(r);
                 if(r.BaseStream.Position!=r.BaseStream.Length)throw new InvalidDataException();
             }

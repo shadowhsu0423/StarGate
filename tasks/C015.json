@@ -1,0 +1,30 @@
+{
+  "id": "C015",
+  "provider": "codex",
+  "depends": [
+    "C014"
+  ],
+  "goal": "回聲暗室、可重敲的古鐘、一次秘匣和回聲鎬",
+  "context": "單人優先，Gemini 網頁回聲暗室、Claude 提示、G214 獨立審查",
+  "constraints": "保留舊檔、建物、原有守衛效果，無新按鍵、無多人依賴",
+  "expected": "Windows 可玩單人版本",
+  "acceptance": [
+    "先敲後補、錯料、重開、床保護",
+    "滿包與儲存失敗不吞獎，舊檔遷移",
+    "實際 Unity 執行檔進入、取寶、定位"
+  ],
+  "files": [
+    "src/World/EchoVault.cs",
+    "src/World/ValeGrid.cs",
+    "tests/World/EchoTests.cs",
+    "Unity/Assets/EchoView.cs",
+    "Unity/Assets/ValleyView.cs",
+    "Unity/Assets/ValleyEventsView.cs",
+    "Unity/Assets/TrialHud.cs",
+    "Unity/Assets/WorkshopMenu.cs",
+    "docs/GDD.md",
+    "docs/P1.md",
+    "docs/STATUS.md",
+    "Unity/Assets/Landmarks.cs"
+  ]
+}

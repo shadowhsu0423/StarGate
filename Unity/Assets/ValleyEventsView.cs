@@ -109,13 +109,19 @@ public sealed partial class ValleyView
     }
     void RingBell()
     {
-        if(rang||!canRing||!world.BellExposed)return;
+        if(nextRing>0||!canRing||!world.BellExposed)return;
+        nextRing=.75f;
         chime.Play();rang=true;
-        if(world.DiscoverBell())Tell("古鐘已記錄，留意晶獸腳步","Bell found. Follow the fawn.");
+        var result=world.RingVault();
+        if(result==EchoResult.Opened)OpenStair();
+        else if(result==EchoResult.BedInWay)Tell("階梯下有床，請先收床","Pack the bed above the stair first");
+        else if(result==EchoResult.Locked)Tell("留意晶獸與鐘東兩道刻痕","Watch the fawn and two east marks");
         else Tell("熟悉的鐘聲再次響起","The familiar chime returns.");
+        EchoPulse(bell.position);
     }
     void PoolFrame(float dt)
     {
+        nextRing=Mathf.Max(0,nextRing-dt);
         bool gather=world.Pack!=null;
         bool full=world.Dammed;
         waterLevel=Mathf.MoveTowards(waterLevel,full?1:0,dt*.85f);
@@ -134,6 +140,7 @@ public sealed partial class ValleyView
         canRing=world.BellExposed&&waterLevel<.05f&&Vector3.Distance(head,focus)<Reach&&!Physics.Linecast(head,focus,Terrain);
         if(dt>0&&canRing&&(Input.GetKeyDown(KeyCode.F)||pad.Interact))RingBell();
         if(!world.BellExposed){rang=false;journey=0;}
+        EchoFrame(dt);
         bool path=rang;
         for(int x=18;path&&x<=20;x++)
             path=world.Block(x,11,17)!=0&&world.Block(x,12,17)==0&&world.Block(x,13,17)==0;
@@ -161,6 +168,7 @@ public sealed partial class ValleyView
             else if(currentTrace==TracePath.Cut)hud.EventHint(chinese?"用砂岩補好刻痕，讓震波折返":"Fill the cut with sandstone to reflect the wave");
             return;
         }
+        if(EchoHint())return;
         if((actor.transform.position-pier.position).sqrMagnitude>42)return;
         if(world.Dammed&&world.Block(21,12,15)==3)hud.EventHint(chinese?"銅箍下刻著「去木，聽鐘」":"Bronze inscription • Remove the timber to hear the bell");
         else if(world.Dammed)hud.EventHint(chinese?"打開銅箍上的水閘":"Remove the banded sluice block");

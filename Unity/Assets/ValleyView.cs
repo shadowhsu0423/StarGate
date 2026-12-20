@@ -36,7 +36,8 @@ public sealed partial class ValleyView : MonoBehaviour
     string LegacyPath { get { return Path.Combine(Application.persistentDataPath, world.Pack==null?"vale-contact-f1.dat":"vale-gather-p1.dat"); } }
 
     bool crafting,releaseButtons;
-    string SavePath {get{return world.Pack==null?CampPath:Path.Combine(Application.persistentDataPath,"vale-lighting-p1.dat");}}
+    string SavePath {get{return world.Pack==null?CampPath:Path.Combine(Application.persistentDataPath,"vale-echo-p1.dat");}}
+    string LightingPath {get{return world.Pack==null?CampPath:Path.Combine(Application.persistentDataPath,"vale-lighting-p1.dat");}}
     string BasinPath {get{return world.Pack==null?CampPath:Path.Combine(Application.persistentDataPath,"vale-basin-p1.dat");}}
     string KeeperPath {get{return world.Pack==null?CampPath:Path.Combine(Application.persistentDataPath,"vale-keeper-p1.dat");}}
     string DiscoveryPath {get{return world.Pack==null?CampPath:Path.Combine(Application.persistentDataPath,"vale-discovery-p1.dat");}}
@@ -61,7 +62,7 @@ public sealed partial class ValleyView : MonoBehaviour
         world = new ValeGrid(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-freeBuild")<0);
         surface = new Material(landscape);
         trees=new[]{Paint("67432E"),Paint("175252"),Paint("49836A"),Paint("CC6132"),Paint("FFA644")};
-        CreateGuard();CreateEvents();
+        CreateGuard();CreateEvents();CreateEcho();
         Landmarks.Arch(Paint("D88B35"),Paint("12DFC1"));
         var sun = new GameObject("Dawn").AddComponent<Light>();
         sun.type = LightType.Directional;
@@ -200,6 +201,7 @@ public sealed partial class ValleyView : MonoBehaviour
         Debug.Log("DISCOVERY_PASS uncover, reveal, retain");
         TestKeeper();
         TestLighting();
+        TestEcho();
         world=new ValeGrid();
         Reload();
         for(int s=1;s<=32;s*=2)
@@ -273,6 +275,16 @@ public sealed partial class ValleyView : MonoBehaviour
             orderOpen=System.Array.IndexOf(args,"-previewOrder")>=0;
             yield return null;
         }
+        if(System.Array.IndexOf(args,"-previewOnly")>=0&&System.Array.IndexOf(args,"-previewEcho")>=0)
+        {
+            previewStrike=true;EchoSetup(System.Array.IndexOf(args,"-previewGate")<0);
+            if(System.Array.IndexOf(args,"-previewStair")>=0)
+            {
+                EchoMove(new Vector3(23.35f,12.04f,16.48f),85,50);
+                PoolFrame(0);
+            }
+            yield return null;
+        }
         yield return new WaitForEndOfFrame();
         var image=new Texture2D(Screen.width,Screen.height,TextureFormat.RGB24,false);
         image.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);
@@ -283,7 +295,7 @@ public sealed partial class ValleyView : MonoBehaviour
 
     void Reload()
     {
-        ResetPool();
+        ClearEcho();ResetPool();
         ResetLighting();
         CancelAction();
         for(int x=-1;x<=1;x++)
@@ -526,6 +538,7 @@ public sealed partial class ValleyView : MonoBehaviour
         int pick=world.Pack==null?0:world.Pack.ActivePick;
         bool breaks=pick!=0&&world.Pack.Speed(mat)>1&&world.Pack.Life(pick)==1;
         int stage=world.Discovery;
+        bool boosted=world.Guard.Won&&world.Guard.Charge==2&&pick!=0&&(mat==2||mat==4);
         bool broken=work.Mine(world,a.x,a.y,a.z,dt);
         if(!broken&&prior>0&&work.Progress==0&&world.Pack!=null&&world.LastError!=InventoryError.None)
         {
@@ -540,7 +553,12 @@ public sealed partial class ValleyView : MonoBehaviour
         }
         else if(broken&&breaks)Tell("鎬已損壞","Pick broke");
         if(broken||work.Strike)effects.Hit(hit.point,hit.normal,mat,broken);
-        if(broken){effects.Clear();Changed(a);return;}
+        if(broken)
+        {
+            if(boosted){chargeFlash=.75f;PlayPulse(1.22f);effects.Hit(hit.point,hit.normal,4,true);}
+            if((mat==2||mat==4)&&world.EchoPick)EchoPulse(a);
+            effects.Clear();Changed(a);return;
+        }
         if(work.Progress==0){effects.Clear();return;}
         if(prior==0||work.Progress<=prior||Mathf.Abs(Vector3.Dot(hit.point-impact,hit.normal))>.01f)
             impact=hit.point;
@@ -668,7 +686,7 @@ public sealed partial class ValleyView : MonoBehaviour
         try
         {
             if (Input.GetKeyDown(KeyCode.F5)) { world.Save(SavePath); Tell("已儲存","Terrain saved"); }
-            if (Input.GetKeyDown(KeyCode.F9)) { var loaded=ValeGrid.Load(File.Exists(SavePath)?SavePath:File.Exists(BasinPath)?BasinPath:File.Exists(KeeperPath)?KeeperPath:File.Exists(DiscoveryPath)?DiscoveryPath:File.Exists(WorkshopPath)?WorkshopPath:File.Exists(CampPath)?CampPath:LegacyPath);
+            if (Input.GetKeyDown(KeyCode.F9)) { var loaded=ValeGrid.Load(ReadPath());
                 if((loaded.Pack==null)!=(world.Pack==null))throw new InvalidDataException();
                 CancelAction();world=loaded;Reload(); Tell("已讀取存檔","Terrain restored"); }
         }

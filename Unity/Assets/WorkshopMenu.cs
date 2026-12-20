@@ -39,11 +39,11 @@ public sealed partial class TrialHud
         GUI.matrix=Matrix4x4.TRS(new Vector3((Screen.width-scale*720)/2,(Screen.height-scale*470)/2,0),Quaternion.identity,new Vector3(scale,scale,1));
         DrawPanel(new Rect(0,0,720,470));
         DrawPanel(new Rect(0,0,720,470));
-        GUI.Label(new Rect(20,14,680,36),zh?"隨身製造":"Field workshop",centerTitleStyle);
+        GUI.Label(new Rect(20,14,680,36),grid.EchoPlan?(zh?"隨身製造 · 回聲鎬圖紙已套用":"Workshop · Echo pick plan active"):(zh?"隨身製造":"Field workshop"),centerTitleStyle);
         GUI.Label(new Rect(20,56,680,28),string.Format(zh?"砂岩 {0}     赤木 {1}     青晶 {2}     木柄 {3}     背包 {4} / 8":"Stone {0}    Wood {1}    Jade {2}    Handles {3}    Slots {4} / 8",pack.Count(2),pack.Count(3),pack.Count(4),pack.Count(5),pack.Slots),centerBodyStyle);
         for(int i=0;i<5;i++)
-            if(Button(new Rect(26,104+51*i,198,44),(zh?Chinese:English)[i],i+5==action))SelectRecipe(i+5-action,0);
-        GUI.Label(new Rect(250,100,442,32),string.Format(zh?"石鎬 ×{0}   耐久 {1}/12     青晶鎬 ×{2}   耐久 {3}/24":"Stone ×{0}   {1}/12      Jade ×{2}   {3}/24",pack.Count(6),pack.Life(6),pack.Count(7),pack.Life(7)),centerBodyStyle);
+            if(Button(new Rect(26,104+51*i,198,44),i==2&&grid.EchoPlan?(zh?"回聲鎬":"Echo pick"):(zh?Chinese:English)[i],i+5==action))SelectRecipe(i+5-action,0);
+        GUI.Label(new Rect(250,100,442,32),string.Format((zh?"石鎬 ×{0}   耐久 {1}/12     青晶鎬 ×{2}   耐久 {3}/24":"Stone ×{0}   {1}/12      Jade ×{2}   {3}/24").Replace("青晶鎬",grid.EchoPlan?"回聲鎬":"青晶鎬").Replace("Jade",grid.EchoPlan?"Echo":"Jade"),pack.Count(6),pack.Life(6),pack.Count(7),pack.Life(7)),centerBodyStyle);
         int handles=action==6||action==7?Mathf.Min(pack.Count(5),batches):0;
         int wood=action==5?batches:action<=7?(batches-handles+1)/2:0;
         int stone=action==6?2*batches:action==8?1:0;
@@ -61,7 +61,7 @@ public sealed partial class TrialHud
         {
             var result=feedback.Value;
             string message=(zh?StatusZh:StatusEn)[(int)result];
-            if(result==CraftResult.Done&&action<=7)message=(zh?"已製造  ":"Made  ")+(zh?Chinese:English)[action-5]+"  ("+batches+(zh?" 批)":" batch(es))");
+            if(result==CraftResult.Done&&action<=7)message=(zh?"已製造  ":"Made  ")+(action==7&&grid.EchoPlan?(zh?"回聲鎬":"Echo pick"):(zh?Chinese:English)[action-5])+"  ("+batches+(zh?" 批)":" batch(es))");
             GUI.Label(new Rect(246,324,448,32),message,centerBodyStyle);
         }
         GUI.Label(new Rect(14,364,692,28),zh?"挖砂岩與青晶時自動用鎬，耐久歸零就會損壞消失":"Picks auto-equip on stone and jade. They break at zero.",centerBodyStyle);

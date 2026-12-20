@@ -36,7 +36,7 @@ public sealed partial class ValleyView : MonoBehaviour
     string LegacyPath { get { return Path.Combine(Application.persistentDataPath, world.Pack==null?"vale-contact-f1.dat":"vale-gather-p1.dat"); } }
 
     bool crafting,releaseButtons;
-    string SavePath {get{return world.Pack==null?CampPath:Path.Combine(Application.persistentDataPath,"vale-hunt-p1.dat");}}
+    string SavePath {get{return world.Pack==null?CampPath:Path.Combine(Application.persistentDataPath,world.BridgeMap?"vale-bridge-p1.dat":"vale-hunt-p1.dat");}}
     string LightingPath {get{return world.Pack==null?CampPath:Path.Combine(Application.persistentDataPath,"vale-lighting-p1.dat");}}
     string BasinPath {get{return world.Pack==null?CampPath:Path.Combine(Application.persistentDataPath,"vale-basin-p1.dat");}}
     string KeeperPath {get{return world.Pack==null?CampPath:Path.Combine(Application.persistentDataPath,"vale-keeper-p1.dat");}}
@@ -59,7 +59,8 @@ public sealed partial class ValleyView : MonoBehaviour
         Application.targetFrameRate = 90;
         if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-trialCheck") >= 0)
             Application.runInBackground = true;
-        world = new ValeGrid(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-freeBuild")<0);
+        world = new ValeGrid(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-freeBuild")<0,System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-trialCheck")<0);
+        if(world.BridgeMap){yaw=180;pitch=38.5f;material=3;}
         surface = new Material(landscape);
         trees=new[]{Paint("67432E"),Paint("175252"),Paint("49836A"),Paint("CC6132"),Paint("FFA644")};
         CreateGuard();CreateEvents();CreateEcho();CreateHunt();CreateGale();
@@ -92,7 +93,7 @@ public sealed partial class ValleyView : MonoBehaviour
         avatar.transform.localPosition = actor.center;
         avatar.transform.localScale = new Vector3(.84f,1.5f,.84f);
         avatar.GetComponent<Renderer>().sharedMaterial = Paint("B82F30");
-        CreateLighting();
+        CreateLighting();CreateBridge();
         Reload();
         PositionCamera();
         if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-trialCheck") >= 0)
@@ -201,7 +202,7 @@ public sealed partial class ValleyView : MonoBehaviour
         Debug.Log("DISCOVERY_PASS uncover, reveal, retain");
         TestKeeper();
         TestLighting();
-        TestEcho();TestGale();TestHunt();
+        TestEcho();TestGale();TestHunt();TestBridge();
         world=new ValeGrid();
         Reload();
         for(int s=1;s<=32;s*=2)
@@ -296,6 +297,10 @@ public sealed partial class ValleyView : MonoBehaviour
             for(int n=0;n<10;n++)HuntFrame(.1f,false);
             yield return null;
         }
+        if(world.BridgeMap&&System.Array.IndexOf(args,"-previewBridge")>=0&&System.Array.IndexOf(args,"-previewOnly")>=0)
+        {
+            previewStrike=true;BridgeFrame(0);yield return null;
+        }
         yield return new WaitForEndOfFrame();
         var image=new Texture2D(Screen.width,Screen.height,TextureFormat.RGB24,false);
         image.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);
@@ -375,6 +380,7 @@ public sealed partial class ValleyView : MonoBehaviour
     {
         ResetGuard();
         cameraView=-1;
+        ResetBridge();
         var safe=world.Camp.Resolve();
         CancelAction();
         actor.enabled=false;
@@ -667,7 +673,7 @@ public sealed partial class ValleyView : MonoBehaviour
         if (Cursor.lockState != CursorLockMode.Locked)
         {
             CancelAction();
-            if (Input.GetMouseButtonDown(0) || pad.Pause) { Cursor.lockState = CursorLockMode.Locked; notice = ""; }
+            if (Input.GetMouseButtonDown(0) || pad.Pause) { Cursor.lockState = CursorLockMode.Locked; notice = "";releaseButtons=true; }
             return;
         }
         if (Input.GetKeyDown(KeyCode.V) || pad.ChangeView) { CancelAction();view = (view+1)%3; }
@@ -698,7 +704,7 @@ public sealed partial class ValleyView : MonoBehaviour
         {
             if (Input.GetKeyDown(KeyCode.F5)) { world.Save(SavePath); Tell("已儲存","Terrain saved"); }
             if (Input.GetKeyDown(KeyCode.F9)) { var loaded=ValeGrid.Load(ReadPath());
-                if((loaded.Pack==null)!=(world.Pack==null))throw new InvalidDataException();
+                if(loaded.BridgeMap!=world.BridgeMap||(loaded.Pack==null)!=(world.Pack==null))throw new InvalidDataException();
                 CancelAction();world=loaded;Reload(); Tell("已讀取存檔","Terrain restored"); }
         }
         catch (FileNotFoundException) { Tell("還沒有存檔","No save yet"); }
@@ -710,6 +716,7 @@ public sealed partial class ValleyView : MonoBehaviour
         LampFrame(Time.deltaTime);
         if(orderOpen)return;
         if(view!=2&&!pushed)Controls();else CancelAction();
+        BridgeFrame(Time.deltaTime);
     }
 
     void OnGUI()
@@ -722,7 +729,8 @@ public sealed partial class ValleyView : MonoBehaviour
         }
         if(crafting){hud.DrawWorkshop(world,chinese,pad.Connected);return;}
         bool active=previewStrike||Cursor.lockState==CursorLockMode.Locked;
-        hud.Draw(chinese,pad.Connected,active,view,world.Count,DiscoveryText(chinese)+(world.Discovery!=0&&world.BellDiscovered?(chinese?"  ·  古鐘":"  / Bell"):""),Time.unscaledTime<until?notice:active?Label():"",world.Pack,material,stamina.Current,performance);
-        if(active){DrawGuard();if(!DrawLampHint())DrawEventHint();}
+        hud.BridgeFocus=NearBridge();
+        hud.Draw(chinese,pad.Connected,active,view,world.Count,DiscoveryText(chinese)+(world.Discovery!=0&&world.BellDiscovered?(chinese?"  ·  古鐘":"  / Bell"):""),Time.unscaledTime<until?notice:active&&!NearBridge()?Label():"",world.Pack,material,stamina.Current,performance);
+        if(active){DrawGuard();if(!BridgeHint()&&!DrawLampHint())DrawEventHint();}
     }
 }

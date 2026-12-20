@@ -24,7 +24,7 @@ namespace StarGate.World
         readonly List<FieldPack> packHistory=new List<FieldPack>();
         public FieldPack Pack {get;private set;}
         public InventoryError LastError {get;private set;}
-        public ValeGrid(bool gather=false)
+        public ValeGrid(bool gather=false,bool bridge=false)
         {
             Camp=new Camp(this);Arena=new Hunt();
             Lamps=new LampOrder();
@@ -53,6 +53,7 @@ namespace StarGate.World
                 cells[Key(12,13,14)]=4;
                 cells[Key(21,13,14)]=3;
             }
+            if(bridge&&gather)BridgeTerrain();
             initial=(byte[])cells.Clone();
         }
         public byte Block(int x,int y,int z)
@@ -229,6 +230,7 @@ namespace StarGate.World
             using(var m=new MemoryStream())
             using(var w=new BinaryWriter(m))
             {
+                if(BridgeMap)w.Write(BridgeMagic);
                 if(Arena.Wins>0)w.Write(HuntMagic);
                 w.Write(Pack!=null?(EchoPlan?GaleMagic:EchoSave?EchoMagic:Lamps.Started?LampMagic:BasinMagic):Camp.Bound?CampMagic:Magic);
                 if(Pack!=null)
@@ -253,6 +255,7 @@ namespace StarGate.World
                 if(EchoPlan)WriteGale(w);
                 if(Pack!=null&&Lamps.Started)Lamps.Write(w);
                 if(Arena.Wins>0)Arena.Write(w);
+                if(BridgeMap){w.Write(CartZ);w.Write((byte)(CargoTaken?1:0));}
                 w.Flush();
                 var packed=SaveEnvelope.Wrap(m.ToArray());
                 using(var file=new FileStream(tmp,FileMode.CreateNew,FileAccess.Write))
@@ -268,6 +271,8 @@ namespace StarGate.World
             using(var r=new BinaryReader(new MemoryStream(SaveEnvelope.Unwrap(File.ReadAllBytes(path)))))
             {
                 int version=r.ReadInt32();
+                bool bridge=version==BridgeMagic;
+                if(bridge)version=r.ReadInt32();
                 bool huntSave=version==HuntMagic;
                 if(huntSave)version=r.ReadInt32();
                 bool lampSave=version==LampMagic;
@@ -280,7 +285,8 @@ namespace StarGate.World
                 int flags=version==CampMagic||version==CraftMagic?r.ReadByte():version==FieldMagic?1:0;
                 int bed=version==CampMagic||version==CraftMagic?r.ReadInt32():-1;
                 if(flags>3||version==CampMagic&&(bed<0||bed>=96*96*32))throw new InvalidDataException();
-                grid=new ValeGrid((flags&1)!=0);
+                grid=new ValeGrid((flags&1)!=0,bridge);
+                if(bridge&&!grid.BridgeMap)throw new InvalidDataException();
                 if(version==CraftMagic)
                 {
                     if(grid.Pack==null||bed< -1||bed>=grid.cells.Length||bed==-1&&flags!=1)throw new InvalidDataException();
@@ -331,6 +337,7 @@ namespace StarGate.World
                     if(!grid.Guard.Won||grid.Pack==null)throw new InvalidDataException();
                     grid.Arena=Hunt.Read(r);
                 }
+                if(bridge)grid.ReadCart(r);
                 if(r.BaseStream.Position!=r.BaseStream.Length)throw new InvalidDataException();
             }
             return grid;

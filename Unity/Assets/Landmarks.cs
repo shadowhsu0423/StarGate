@@ -33,6 +33,7 @@ public sealed class Landmarks
             if(x>21.5f&&x<31.6f&&z>14.4f&&z<19.6f)continue;
             // Keep the two chambers and their entrances clear, including crown overhang.
             if(x>28&&x<39&&z>12&&z<31)continue;
+            if(x>10&&x<23&&z> -2&&z<9)continue;
             RaycastHit hit;
             if(!ground.Raycast(new Ray(new Vector3(x,40,z),Vector3.down),out hit,45)||hit.normal.y<.69f)continue;
             Vector3 foot=hit.point;

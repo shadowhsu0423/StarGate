@@ -1,0 +1,29 @@
+{
+  "id": "C018",
+  "provider": "codex",
+  "depends": [
+    "C017"
+  ],
+  "goal": "獨立斷橋與運礦開局，保留原版",
+  "context": "FirstPlay 及圓桌建造與物理，測試單次運貨",
+  "constraints": "不加玩法模式按鍵，不隔空放置，分離存檔",
+  "expected": "Windows 試玩與交接紀錄",
+  "acceptance": [
+    "瞄準即可補橋，掩體和人擋路會停",
+    "只交貨一次，重讀不重領"
+  ],
+  "files": [
+    "src/World/Bridge.cs",
+    "src/World/ValeGrid.cs",
+    "tests/World/BridgeTests.cs",
+    "Unity/Assets/BridgeView.cs",
+    "Unity/Assets/ValleyView.cs",
+    "Unity/Assets/EchoView.cs",
+    "Unity/Assets/TrialHud.cs",
+    "Unity/Assets/Landmarks.cs",
+    "docs/P1.md",
+    "docs/STATUS.md",
+    "docs/GDD.md",
+    "AGENTS.md"
+  ]
+}

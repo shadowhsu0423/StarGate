@@ -19,11 +19,12 @@ public sealed partial class ValleyView
     float nextRing,surge,pingTime,shine;
     int oreKey=-1;
     bool canClaim;
-    string RewardPath {get{return Path.Combine(Application.persistentDataPath,"vale-hunt-reward-p1.dat");}}
+    string RewardPath {get{return Path.Combine(Application.persistentDataPath,world.BridgeMap?"vale-bridge-reward-p1.dat":"vale-hunt-reward-p1.dat");}}
     string ReadPath()
     {
         if(world.Pack!=null&&File.Exists(RewardPath)&&(!File.Exists(SavePath)||
             File.GetLastWriteTimeUtc(RewardPath)>File.GetLastWriteTimeUtc(SavePath)))return RewardPath;
+        if(world.BridgeMap)return SavePath;
         if(world.Pack!=null&&!File.Exists(SavePath))
         {
             string manual=Path.Combine(Application.persistentDataPath,"vale-gale-p1.dat");

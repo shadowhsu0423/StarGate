@@ -1,5 +1,9 @@
 # 交接紀錄 ｜ 2026-12-20 台灣
 
+## C011 ｜ Gemini 驗收資料與探索試玩
+
+基準 3a47a99，試玩入口 Codex-C011/local/Trial-Q5sjiu/Builds/StarGate.exe。G022 鏡頭與 G063 線索已接入。G081–G137 回件狀態、限制見 [審查表](ReviewVectors.md)，G138 起屬下一批提示文案，不自動合併。操作見 [P1](P1.md)。local/all.log、local/vectors-Oloulz 及 Trial-Q5sjiu/smoke.log 為驗證紀錄。Windows 自動測試通過 CAMERA_PASS、DISCOVERY_PASS 及 C010 既有六項。待玩家實測窄洞視角、提示方向、長時效能和手把。未進行美術改動。
+
 ## C010 ｜ 固定整格，正常遊玩停用花渡
 
 同層 Codex-C010/local/Trial-6ZWElA/Builds/StarGate.exe，基準 9264cc0。截圖 Trial-WSf0GQ 是 C005 舊實驗版，C009 仍有花渡計數無限增加的問題。移除一般模式的花渡物件、循環、路徑更新及提示，保留診斷專用測試。按 A09 維持固定整格及按住挖掘。手動玩感待確認。C010 的 FieldPackTests 包含舊站點採集、改建與存讀，local/all.log 通過，Unity smoke.log 的 SANDBOX_PASS 已驗證接通後沒有自動運送。詳見 [P1](P1.md)，舊檔限制亦見該頁。後續開發不把花渡列為已確認玩法。

@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace StarGate.World
 {
     // 8 samples per metre in each axis. Only subdivided metres need a full array.
-    public sealed class ValeGrid
+    public sealed partial class ValeGrid
     {
         const int Magic=0x45470101;
         public const byte Mixed=255;
@@ -145,6 +145,7 @@ namespace StarGate.World
                 Set(pair.Key,pair.Value);
             }
             Camp.CheckSupport();
+            if((x>>3)==12&&(z>>3)==14)InspectSeal(Discovery);
             return true;
         }
         public IEnumerable<int> Undo()
@@ -159,6 +160,7 @@ namespace StarGate.World
             var last=history[history.Count-1];
             history.RemoveAt(history.Count-1);
             foreach(var p in last)Set(p.Key,p.Value);
+            InspectSeal(Discovery);
             Camp.CheckSupport();
             return last.Keys;
         }
@@ -190,6 +192,7 @@ namespace StarGate.World
             }
             return path;
         }
+        const int DiscoveryMagic=0x50410104;
         const int CraftMagic=0x50410103;
         public CraftResult Craft(int action,int batches,bool confirm)
         {
@@ -211,12 +214,13 @@ namespace StarGate.World
             using(var m=new MemoryStream())
             using(var w=new BinaryWriter(m))
             {
-                w.Write(Pack!=null?CraftMagic:Camp.Bound?CampMagic:Magic);
+                w.Write(Pack!=null?DiscoveryMagic:Camp.Bound?CampMagic:Magic);
                 if(Pack!=null)
                 {
                     w.Write((byte)(Camp.Bound?(Camp.Across?3:1):1));
                     w.Write(Camp.Bound?Key(Camp.Center.X,Camp.Center.Y,Camp.Center.Z):-1);
                     Pack.Write(w);
+                    w.Write((byte)Discovery);
                 }
                 else if(Camp.Bound)
                 {
@@ -244,6 +248,8 @@ namespace StarGate.World
             using(var r=new BinaryReader(new MemoryStream(SaveEnvelope.Unwrap(File.ReadAllBytes(path)))))
             {
                 int version=r.ReadInt32();
+                bool discoverySave=version==DiscoveryMagic;
+                if(discoverySave)version=CraftMagic;
                 if(version!=Magic&&version!=FieldMagic&&version!=CampMagic&&version!=CraftMagic)throw new InvalidDataException();
                 int flags=version==CampMagic||version==CraftMagic?r.ReadByte():version==FieldMagic?1:0;
                 int bed=version==CampMagic||version==CraftMagic?r.ReadInt32():-1;
@@ -254,6 +260,7 @@ namespace StarGate.World
                     if(grid.Pack==null||bed< -1||bed>=grid.cells.Length||bed==-1&&flags!=1)throw new InvalidDataException();
                     grid.Pack=FieldPack.Read(r);
                 }
+                int stage=discoverySave?r.ReadByte():0;
                 int[] amounts=FieldPack.Starter();
                 int count=r.ReadInt32();
                 if(count<0||count>grid.cells.Length)throw new InvalidDataException();
@@ -278,6 +285,7 @@ namespace StarGate.World
                     if(!grid.changed.Contains(k))throw new InvalidDataException();
                 }
                 if(grid.Pack!=null&&version!=CraftMagic)grid.Pack=new FieldPack(amounts);
+                if(grid.Pack!=null)grid.RestoreDiscovery(stage);
                 if(bed>=0&&!grid.Camp.Pitch(X(bed),bed%32,Z(bed),(flags&2)!=0))throw new InvalidDataException();
                 if(r.BaseStream.Position!=r.BaseStream.Length)throw new InvalidDataException();
             }

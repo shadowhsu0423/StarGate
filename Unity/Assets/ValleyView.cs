@@ -1,4 +1,5 @@
 using UnityEngine;
+using StarGate.Proposals.G022;
 using StarGate.Proposals.FrameStats;
 using StarGate.Proposals.G025;
 using StarGate.Proposals.G048;
@@ -35,7 +36,8 @@ public sealed class ValleyView : MonoBehaviour
     string LegacyPath { get { return Path.Combine(Application.persistentDataPath, world.Pack==null?"vale-contact-f1.dat":"vale-gather-p1.dat"); } }
 
     bool crafting,releaseButtons;
-    string SavePath {get{return world.Pack==null?CampPath:Path.Combine(Application.persistentDataPath,"vale-workshop-p1.dat");}}
+    string SavePath {get{return world.Pack==null?CampPath:Path.Combine(Application.persistentDataPath,"vale-discovery-p1.dat");}}
+    string WorkshopPath {get{return world.Pack==null?CampPath:Path.Combine(Application.persistentDataPath,"vale-workshop-p1.dat");}}
     string CampPath {get{return Path.Combine(Application.persistentDataPath,world.Pack==null?"vale-free-camp.dat":"vale-pack-camp.dat");}}
     Material Paint(string hex)
     {
@@ -109,6 +111,12 @@ public sealed class ValleyView : MonoBehaviour
             if (hit.normal.y<.1f) throw new System.Exception("Invalid slope");
             casts++;
         }
+        if(Mathf.Abs(ArmLength(1,5,true,2.05f,.05f)-2)>.001f||
+            ArmLength(1,5,false,0,.1f)>2.001f||
+            Mathf.Abs(ArmLength(1,5,false,0,.2f)-2.4f)>.001f||
+            ArmLength(1,5,true,.2f,.01f)>.151f||ArmLength(0,0,false,0,.01f)!=0)
+            throw new System.Exception("Camera recovery");
+        Debug.Log("CAMERA_PASS obstruction, delay, smooth release, re-entry, first person");
         for (view=0;view<3;view++) {PositionCamera();yield return null;}
         view=0;
         actor.Move(Vector3.down);
@@ -179,6 +187,12 @@ public sealed class ValleyView : MonoBehaviour
         }
         finally{if(File.Exists(checkFile))File.Delete(checkFile);}
         Debug.Log("CRAFT_PASS automatic handles, pick, strike, save, repair");
+        if(!world.Edit(96,104,112,8,0)||world.Discovery!=1||
+           !world.Edit(96,96,112,8,0)||world.Discovery!=2||!world.VeinPresent)
+            throw new System.Exception("Clue progression");
+        world.Undo();
+        if(world.Discovery!=2)throw new System.Exception("Lost discovery");
+        Debug.Log("DISCOVERY_PASS uncover, reveal, retain");
         world=new ValeGrid();
         Reload();
         for(int s=1;s<=32;s*=2)
@@ -301,6 +315,7 @@ public sealed class ValleyView : MonoBehaviour
     string performance="";
     void Spawn()
     {
+        cameraView=-1;
         var safe=world.Camp.Resolve();
         CancelAction();
         actor.enabled=false;
@@ -355,15 +370,35 @@ public sealed class ValleyView : MonoBehaviour
         if(previous)Destroy(previous);
     }
 
+    int cameraView=-1;
+    CameraRigState cameraArm;
+    static readonly CameraRigConfig Lens=new CameraRigConfig{
+        MinDistance=0,MaxDistance=28,CollisionPadding=.05f,PullInSpeed=0,RecoverDelay=.2f,RecoverSpeed=4
+    };
+    float ArmLength(int mode,float desired,bool blocked,float hitDistance,float dt)
+    {
+        string error;
+        if(cameraView!=mode)
+        {
+            CameraRig.TryCreateState(desired,Lens,out cameraArm,out error);
+            cameraView=mode;
+        }
+        CameraRigState next;
+        if(!CameraRig.TryStep(cameraArm,new CameraRigInput{Mode=(CameraViewMode)mode,DesiredDistance=desired,
+            HasOcclusion=blocked,HitDistance=hitDistance,DeltaTime=dt},Lens,out next,out error))return 0;
+        cameraArm=next;
+        return next.CurrentDistance;
+    }
     void PositionCamera()
     {
         var head = actor.transform.position + Vector3.up * EyeHeight;
         Quaternion rotation = Quaternion.Euler(view == 2 ? 70 : pitch,yaw,0);
         float distance = view == 2 ? 28 : view == 1 ? 6 : 0;
         Vector3 back = rotation * Vector3.back;
-        RaycastHit hit;
-        if (view == 1 && Physics.SphereCast(head,.18f,back,out hit,distance,Terrain))
-            distance = Mathf.Max(0, hit.distance-.05f);
+        RaycastHit hit=default(RaycastHit);
+        bool blocked=view!=0&&(Physics.CheckSphere(head,.18f,Terrain)||
+            Physics.SphereCast(head,.18f,back,out hit,distance,Terrain));
+        distance=ArmLength(view,distance,blocked,hit.distance,Time.deltaTime);
         avatar.SetActive(distance > .65f);
         eye.transform.SetPositionAndRotation(head + back*distance,rotation);
     }
@@ -450,13 +485,19 @@ public sealed class ValleyView : MonoBehaviour
         float prior=work.Progress;
         int pick=world.Pack==null?0:world.Pack.ActivePick;
         bool breaks=pick!=0&&world.Pack.Speed(mat)>1&&world.Pack.Life(pick)==1;
+        int stage=world.Discovery;
         bool broken=work.Mine(world,a.x,a.y,a.z,dt);
         if(!broken&&prior>0&&work.Progress==0&&world.Pack!=null&&world.LastError!=InventoryError.None)
         {
             if(world.LastError==InventoryError.Overweight)Tell("負重已滿，先用掉一些材料","Too heavy. Build to free weight.");
             else Tell("背包格數已滿，先用掉一些材料","No free slots. Use some materials.");
         }
-        if(broken&&breaks)Tell("鎬已損壞","Pick broke");
+        if(broken&&stage!=world.Discovery)
+        {
+            Tell(DiscoveryText(true),DiscoveryText(false));
+            until=Time.unscaledTime+5;
+        }
+        else if(broken&&breaks)Tell("鎬已損壞","Pick broke");
         if(broken||work.Strike)effects.Hit(hit.point,hit.normal,mat,broken);
         if(broken){effects.Clear();Changed(a);return;}
         if(work.Progress==0){effects.Clear();return;}
@@ -492,6 +533,19 @@ public sealed class ValleyView : MonoBehaviour
         Act(ray,head,Input.GetMouseButton(0)||pad.Dig,Input.GetMouseButton(1)||pad.Place,Time.deltaTime);
     }
 
+    string DiscoveryText(bool zh)
+    {
+        if(world.Discovery==0)return "";
+        if(world.Discovery==1)return zh?"青晶下有刻痕，往下再挖一格":"Etching found. Dig one deeper.";
+        if(!world.VeinPresent)return zh?"遺跡石刻 · 礦脈已挖開":"Glyph / Vein uncovered";
+        Vector3 offset=new Vector3(10.5f,0,16.5f)-actor.transform.position;
+        offset.y=0;
+        if(offset.magnitude<.7f)return zh?"石刻指向腳下的青晶":"Jade directly below";
+        Vector3 local=Quaternion.Euler(0,-yaw,0)*offset;
+        string direction=Mathf.Abs(local.x)>Mathf.Abs(local.z)?
+            (local.x>0?(zh?"右":"right"):(zh?"左":"left")):(local.z>0?(zh?"前":"ahead"):(zh?"後":"behind"));
+        return (zh?"遺跡石刻 · 青晶 ":"Glyph / Jade ")+direction+" "+Mathf.RoundToInt(offset.magnitude)+" m";
+    }
     string Label()
     {
         switch(material)
@@ -571,7 +625,7 @@ public sealed class ValleyView : MonoBehaviour
         try
         {
             if (Input.GetKeyDown(KeyCode.F5)) { world.Save(SavePath); Tell("已儲存","Terrain saved"); }
-            if (Input.GetKeyDown(KeyCode.F9)) { var loaded=ValeGrid.Load(File.Exists(SavePath)?SavePath:File.Exists(CampPath)?CampPath:LegacyPath);
+            if (Input.GetKeyDown(KeyCode.F9)) { var loaded=ValeGrid.Load(File.Exists(SavePath)?SavePath:File.Exists(WorkshopPath)?WorkshopPath:File.Exists(CampPath)?CampPath:LegacyPath);
                 if((loaded.Pack==null)!=(world.Pack==null))throw new InvalidDataException();
                 CancelAction();world=loaded;Reload(); Tell("已讀取存檔","Terrain restored"); }
         }
@@ -585,6 +639,6 @@ public sealed class ValleyView : MonoBehaviour
     {
         if(crafting){hud.DrawWorkshop(world,chinese,pad.Connected);return;}
         bool active=previewStrike||Cursor.lockState==CursorLockMode.Locked;
-        hud.Draw(chinese,pad.Connected,active,view,world.Count,Time.unscaledTime<until?notice:active?Label():"",world.Pack,material,stamina.Current,performance);
+        hud.Draw(chinese,pad.Connected,active,view,world.Count,DiscoveryText(chinese),Time.unscaledTime<until?notice:active?Label():"",world.Pack,material,stamina.Current,performance);
     }
 }

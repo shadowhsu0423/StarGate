@@ -3,5 +3,7 @@
 module.exports = [
   'modules/G011/RecipePlanner.cs',
   'modules/G013/Durability.cs',
-  'modules/G052/MaterialLock.cs'
+  'modules/G052/MaterialLock.cs',
+  'modules/G022/CameraRig.cs',
+  'modules/G063/SecretClue.cs'
 ];

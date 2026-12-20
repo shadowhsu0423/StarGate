@@ -1,0 +1,29 @@
+{
+  "id": "C011",
+  "provider": "codex",
+  "goal": "審核 G081 起回件，接入第三人稱鏡頭和可選遺跡線索",
+  "files": [
+    "tools/review-vectors.cjs",
+    "tools/gameplay.cjs",
+    "Unity/Assets/ValleyView.cs",
+    "Unity/Assets/TrialHud.cs",
+    "src/World/ValeGrid.cs",
+    "src/World/Discovery.cs",
+    "tests/World/DiscoveryTests.cs",
+    "docs/STATUS.md",
+    "docs/ReviewVectors.md",
+    "docs/P1.md"
+  ],
+  "depends": [
+    "C010"
+  ],
+  "context": "隱藏探索、固定整格及三視角",
+  "constraints": "僅審查已交件，不自動套用外部程式，不變更美術",
+  "expected": "安全的驗收資料審查與可試玩整合",
+  "acceptance": [
+    "回件分類與異常記錄",
+    "鏡頭碰撞與延遲復位",
+    "線索保留、讀檔及重複觸發",
+    "Windows 回歸"
+  ]
+}

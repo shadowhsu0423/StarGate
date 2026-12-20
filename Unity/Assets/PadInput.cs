@@ -14,6 +14,7 @@ public sealed class PadInput
     public bool Larger { get; private set; }
     public bool Undo { get; private set; }
     public bool Build { get; private set; }
+    public bool Interact { get; private set; }
     public bool Confirm { get; private set; }
     public bool Jump { get; private set; }
     public bool ChangeView { get; private set; }
@@ -85,6 +86,7 @@ public sealed class PadInput
             Larger = (pressed & 512) != 0;
             Undo = (pressed & 1024) != 0;
             Build = (pressed & 64) != 0;
+            Interact = (pressed & 2048) != 0;
             Confirm = (pressed & 1) != 0;
             Jump = (mask & 1) != 0;
             ChangeView = (pressed & 2) != 0;
@@ -102,7 +104,7 @@ public sealed class PadInput
     {
         Connected = false;
         Move = Look = Vector2.zero;
-        Confirm = Sprint = Level = Smaller = Larger = Undo = Build = Jump = ChangeView = Dig = Place = ReturnHome = Pause = false;
+        Interact = Confirm = Sprint = Level = Smaller = Larger = Undo = Build = Jump = ChangeView = Dig = Place = ReturnHome = Pause = false;
 #if UNITY_STANDALONE_WIN || UNITY_EDITOR_WIN
         _activeIndex = -1;
         _prevMask = 0;
@@ -124,6 +126,7 @@ public sealed class PadInput
         if ((g.Buttons & 0x0100) != 0) m |= 256;
         if ((g.Buttons & 0x0200) != 0) m |= 512;
         if ((g.Buttons & 0x0004) != 0) m |= 1024;
+        if ((g.Buttons & 0x0008) != 0) m |= 2048;
         return m;
     }
 

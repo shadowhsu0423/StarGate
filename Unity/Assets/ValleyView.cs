@@ -36,7 +36,8 @@ public sealed partial class ValleyView : MonoBehaviour
     string LegacyPath { get { return Path.Combine(Application.persistentDataPath, world.Pack==null?"vale-contact-f1.dat":"vale-gather-p1.dat"); } }
 
     bool crafting,releaseButtons;
-    string SavePath {get{return world.Pack==null?CampPath:Path.Combine(Application.persistentDataPath,"vale-keeper-p1.dat");}}
+    string SavePath {get{return world.Pack==null?CampPath:Path.Combine(Application.persistentDataPath,"vale-basin-p1.dat");}}
+    string KeeperPath {get{return world.Pack==null?CampPath:Path.Combine(Application.persistentDataPath,"vale-keeper-p1.dat");}}
     string DiscoveryPath {get{return world.Pack==null?CampPath:Path.Combine(Application.persistentDataPath,"vale-discovery-p1.dat");}}
     string WorkshopPath {get{return world.Pack==null?CampPath:Path.Combine(Application.persistentDataPath,"vale-workshop-p1.dat");}}
     string CampPath {get{return Path.Combine(Application.persistentDataPath,world.Pack==null?"vale-free-camp.dat":"vale-pack-camp.dat");}}
@@ -59,7 +60,7 @@ public sealed partial class ValleyView : MonoBehaviour
         world = new ValeGrid(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-freeBuild")<0);
         surface = new Material(landscape);
         trees=new[]{Paint("67432E"),Paint("175252"),Paint("49836A"),Paint("CC6132"),Paint("FFA644")};
-        CreateGuard();
+        CreateGuard();CreateEvents();
         Landmarks.Arch(Paint("D88B35"),Paint("12DFC1"));
         var sun = new GameObject("Dawn").AddComponent<Light>();
         sun.type = LightType.Directional;
@@ -252,6 +253,16 @@ public sealed partial class ValleyView : MonoBehaviour
             for(int i=0;i<8;i++)GuardFrame(.1f);
             yield return null;
         }
+        if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-previewPool")>=0&&
+           System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-previewOnly")>=0)
+        {
+            previewStrike=true;
+            world.Edit(168,96,120,8,0);Reload();
+            actor.enabled=false;actor.transform.position=new Vector3(19.3f,12.02f,15.3f);actor.enabled=true;
+            view=0;yaw=46;pitch=33;PositionCamera();PoolFrame(.03f);RingBell();
+            for(int i=0;i<12;i++)PoolFrame(.05f);
+            yield return null;
+        }
         yield return new WaitForEndOfFrame();
         var image=new Texture2D(Screen.width,Screen.height,TextureFormat.RGB24,false);
         image.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);
@@ -262,6 +273,7 @@ public sealed partial class ValleyView : MonoBehaviour
 
     void Reload()
     {
+        ResetPool();
         CancelAction();
         for(int x=-1;x<=1;x++)
             for(int z=-1;z<=1;z++)Rebuild(x,z);
@@ -407,13 +419,16 @@ public sealed partial class ValleyView : MonoBehaviour
         var head = actor.transform.position + Vector3.up * EyeHeight;
         Quaternion rotation = Quaternion.Euler(view == 2 ? 70 : pitch,yaw,0);
         float distance = view == 2 ? 28 : view == 1 ? 6 : 0;
-        Vector3 back = rotation * Vector3.back;
+        // Use the same swept path as the offset camera, including beside a wall.
+        Vector3 back=rotation*(view==1?new Vector3(.26f,0,-1).normalized:Vector3.back);
         RaycastHit hit=default(RaycastHit);
         bool blocked=view!=0&&(Physics.CheckSphere(head,.18f,Terrain)||
             Physics.SphereCast(head,.18f,back,out hit,distance,Terrain));
         distance=ArmLength(view,distance,blocked,hit.distance,Time.deltaTime);
         avatar.SetActive(distance > .65f);
-        eye.transform.SetPositionAndRotation(head + back*distance,rotation);
+        Vector3 cameraPos=head+back*distance;
+        if(view==1)rotation=Quaternion.LookRotation(head+rotation*Vector3.forward*4-cameraPos,Vector3.up);
+        eye.transform.SetPositionAndRotation(cameraPos,rotation);
     }
 
     const float EyeHeight=2.55f, Reach=5f;
@@ -550,7 +565,7 @@ public sealed partial class ValleyView : MonoBehaviour
 
     string DiscoveryText(bool zh)
     {
-        if(world.Discovery==0)return "";
+        if(world.Discovery==0)return world.BellDiscovered?(zh?"古鐘 · 已發現晶獸足跡":"Bell / Fawn tracks found"):"";
         if(world.Discovery==1)return zh?"再挖一格會喚醒守衛，留意紅圈":"Dig deeper to wake the guard.";
         if(!world.VeinPresent)return zh?"遺跡石刻 · 礦脈已挖開":"Glyph / Vein uncovered";
         Vector3 offset=new Vector3(10.5f,0,16.5f)-actor.transform.position;
@@ -640,7 +655,7 @@ public sealed partial class ValleyView : MonoBehaviour
         try
         {
             if (Input.GetKeyDown(KeyCode.F5)) { world.Save(SavePath); Tell("已儲存","Terrain saved"); }
-            if (Input.GetKeyDown(KeyCode.F9)) { var loaded=ValeGrid.Load(File.Exists(SavePath)?SavePath:File.Exists(DiscoveryPath)?DiscoveryPath:File.Exists(WorkshopPath)?WorkshopPath:File.Exists(CampPath)?CampPath:LegacyPath);
+            if (Input.GetKeyDown(KeyCode.F9)) { var loaded=ValeGrid.Load(File.Exists(SavePath)?SavePath:File.Exists(KeeperPath)?KeeperPath:File.Exists(DiscoveryPath)?DiscoveryPath:File.Exists(WorkshopPath)?WorkshopPath:File.Exists(CampPath)?CampPath:LegacyPath);
                 if((loaded.Pack==null)!=(world.Pack==null))throw new InvalidDataException();
                 CancelAction();world=loaded;Reload(); Tell("已讀取存檔","Terrain restored"); }
         }
@@ -648,6 +663,7 @@ public sealed partial class ValleyView : MonoBehaviour
         catch (System.Exception e) { Debug.LogWarning(e.Message); Tell("存讀失敗，請查看紀錄","Save or load failed"); }
         PositionCamera();
         GuardFrame(Time.deltaTime);
+        PoolFrame(Time.deltaTime);
         if(view!=2)Controls();else CancelAction();
     }
 
@@ -655,7 +671,7 @@ public sealed partial class ValleyView : MonoBehaviour
     {
         if(crafting){hud.DrawWorkshop(world,chinese,pad.Connected);return;}
         bool active=previewStrike||Cursor.lockState==CursorLockMode.Locked;
-        hud.Draw(chinese,pad.Connected,active,view,world.Count,DiscoveryText(chinese),Time.unscaledTime<until?notice:active?Label():"",world.Pack,material,stamina.Current,performance);
-        if(active)DrawGuard();
+        hud.Draw(chinese,pad.Connected,active,view,world.Count,DiscoveryText(chinese)+(world.Discovery!=0&&world.BellDiscovered?(chinese?"  ·  古鐘":"  / Bell"):""),Time.unscaledTime<until?notice:active?Label():"",world.Pack,material,stamina.Current,performance);
+        if(active){DrawGuard();DrawEventHint();}
     }
 }

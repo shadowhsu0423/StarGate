@@ -28,6 +28,7 @@ public sealed class Landmarks
             float x=cx*32+(float)rng.NextDouble()*32,z=cz*32+(float)rng.NextDouble()*32;
             float size=1.7f+(float)rng.NextDouble()*4.3f;
             if(Mathf.Abs(x-16-4*Mathf.Sin((z-8)*.1f))<6)continue;
+            if(x>8&&x<13&&z>10&&z<19)continue;
             RaycastHit hit;
             if(!ground.Raycast(new Ray(new Vector3(x,40,z),Vector3.down),out hit,45)||hit.normal.y<.69f)continue;
             Vector3 foot=hit.point;

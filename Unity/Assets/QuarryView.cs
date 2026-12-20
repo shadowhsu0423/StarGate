@@ -47,6 +47,7 @@ public sealed partial class ValleyView
     {
         world.Guard.Reset();clockMs=impactTime=recoil=0;spentSwing=safeCover=safeStep=hitRecovery=false;
         respawnSafe=false;
+        HideSignals();
         if(machine!=null){machine.gameObject.SetActive(false);warning.gameObject.SetActive(false);}
     }
     bool ClearShot(Vector3 point)
@@ -60,7 +61,7 @@ public sealed partial class ValleyView
         var chest=feet+Vector3.up*1.45f;
         bool awake=world.Pack!=null&&world.Discovery==2&&!guard.Won;
         machine.gameObject.SetActive(awake);
-        if(!awake){warning.gameObject.SetActive(false);return;}
+        if(!awake){HideSignals();warning.gameObject.SetActive(false);return;}
         if(respawnSafe)
         {
             if(Vector3.Distance(chest,Sentinel)<=8)return;
@@ -70,10 +71,14 @@ public sealed partial class ValleyView
         int ms=(int)clockMs;clockMs-=ms;
         Vector3 delta=feet-mark;
         bool inside=delta.x*delta.x+delta.z*delta.z<=1.9f*1.9f&&Mathf.Abs(delta.y)<2.8f;
-        bool clear=ClearShot(chest);
-        var ev=guard.Tick(ms,Vector3.Distance(chest,Sentinel),clear,inside,mark.x,mark.y,mark.z);
+        RaycastHit contact;
+        bool obstruction=Physics.Linecast(Sentinel,chest,out contact,Terrain);
+        bool clear=!obstruction&&!Physics.CheckSphere(Sentinel,.12f,Terrain);
+        var route=world.TraceAt(mark.x,mark.z);
+        var ev=guard.Tick(ms,Vector3.Distance(chest,Sentinel),clear,inside,mark.x,mark.y,mark.z,route);
         if(ev==Pulse.Aim)
         {
+            route=world.TraceAt(feet.x,feet.z);
             hitRecovery=false;
             inside=true;
             mark=feet;warning.position=mark+Vector3.up*.09f;
@@ -92,14 +97,20 @@ public sealed partial class ValleyView
                 Tell(respawnSafe?"已擊退，離開礦區再戰":"守衛擊退了你，背包保留",respawnSafe?"Leave the mine to retry.":"Repelled. Pack retained.");return;
             }
         }
+        if(ev==Pulse.Reflected||ev==Pulse.Severed)
+        {
+            effects.Hit(ev==Pulse.Reflected?Sentinel:new Vector3(10.5f,12,14.5f),Vector3.up,4,true);
+            impactTime=.16f;
+        }
         safeCover=!clear;safeStep=!inside;
+        ShowSignals(guard,route,clear?chest:obstruction?contact.point:Sentinel);
         warning.gameObject.SetActive(guard.Warning);
         float fraction=guard.Warning?guard.Elapsed/(float)Quarry.Windup:0;
         warning.Rotate(0,dt*(35+fraction*160),0);
         machine.rotation=Quaternion.LookRotation(Vector3.ProjectOnPlane(chest-Sentinel,Vector3.up).sqrMagnitude>.001f?
-            Vector3.ProjectOnPlane(chest-Sentinel,Vector3.up):Vector3.forward)*Quaternion.Euler(0,0,Time.time*26+fraction*95);
+            Vector3.ProjectOnPlane(chest-Sentinel,Vector3.up):Vector3.forward)*Quaternion.Euler(0,0,guard.Reflected?15:Time.time*26+fraction*95);
         heart.GetComponent<Renderer>().sharedMaterial=guard.Vulnerable?cold:hot;
-        for(int i=0;i<6;i++)blades[i].localPosition=blades[i].localRotation*Vector3.up*(guard.Vulnerable?1.05f:.54f+fraction*.15f);
+        for(int i=0;i<6;i++)blades[i].localPosition=blades[i].localRotation*Vector3.up*(guard.Reflected?1.32f:guard.Vulnerable?1.05f:.54f+fraction*.15f);
         impactTime=Mathf.Max(0,impactTime-dt);recoil=Mathf.Max(0,recoil-dt);
     }
     bool TryCounter(Ray ray,Vector3 head,bool dig)
@@ -119,7 +130,7 @@ public sealed partial class ValleyView
         effects.Hit(Sentinel,-ray.direction,4,true);
         if(ev==Pulse.Won)
         {
-            machine.gameObject.SetActive(false);
+            machine.gameObject.SetActive(false);HideSignals();
             Tell("取得震盪核心！每第三次用鎬加速","Core won! Every third pick dig is faster.");
             until=Time.unscaledTime+5;
         }
@@ -149,6 +160,7 @@ public sealed partial class ValleyView
         for(int i=0;i<14;i++)GuardFrame(.1f);
         if(!safeCover||world.Guard.Resolve!=3||TryCounter(ray,head,true))throw new System.Exception("Shield LOS");
         Debug.Log("KEEPER_PASS aim dodge counter wall");
+        TestSignals();
     }
     void DrawGuard()
     {
@@ -156,12 +168,19 @@ public sealed partial class ValleyView
         if(!g.Active&&!g.Won)return;
         bool near=Vector3.Distance(actor.transform.position+Vector3.up*EyeHeight,Sentinel)<=CounterReach;
         string instruction=safeCover?(chinese?"牆後安全 ":"Covered "):safeStep?(chinese?"已離開落點 ":"Clear "):(chinese?"離開紅圈！ ":"Move out! ");
+        if(g.Warning&&!safeCover)
+        {
+            if(currentTrace==TracePath.Cut)instruction=chinese?"已斷波 ":"Wave cut ";
+            if(currentTrace==TracePath.Return)instruction=chinese?"砂岩回震 ":"Reflect ";
+        }
         string line=g.Won?(chinese?"震盪核心  ":"Pulse core  ")+g.Charge+"/2":
             (chinese?"守衛 ":"Guard ")+g.Armour+(chinese?"    抵抗 ":"    Resolve ")+g.Resolve+"    "+
             (g.Warning?instruction+((Quarry.Windup-g.Elapsed)/1000f).ToString("0.0"):
             g.Vulnerable?(safeCover?(chinese?"繞出掩體反擊":"Step out to strike"):near?(chinese?(pad.Connected?"瞄準青核按 RT":"瞄準青核按左鍵"):"Aim at cyan core and attack"):(chinese?"靠近核心反擊":"Close in and attack")):
             hitRecovery?(chinese?"中擊，下一輪再閃":"Hit! Dodge the next strike"):
             (chinese?"護甲破裂":"Armour cracked"));
-        hud.DrawThreat(line,g.Warning&&!safeCover&&!safeStep,g.Vulnerable||safeCover||safeStep,recoil,impactTime,g.Won);
+        if(g.Reflected)line=(chinese?"回震！ ":"Return! ")+line;
+        bool deflected=currentTrace==TracePath.Cut||currentTrace==TracePath.Return;
+        hud.DrawThreat(line,g.Warning&&!safeCover&&!safeStep&&!deflected,g.Vulnerable||safeCover||safeStep||deflected,recoil,impactTime,g.Won);
     }
 }

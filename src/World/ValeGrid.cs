@@ -192,6 +192,7 @@ namespace StarGate.World
             }
             return path;
         }
+        const int BasinMagic=0x50410105;
         const int DiscoveryMagic=0x50410104;
         const int CraftMagic=0x50410103;
         public CraftResult Craft(int action,int batches,bool confirm)
@@ -214,13 +215,13 @@ namespace StarGate.World
             using(var m=new MemoryStream())
             using(var w=new BinaryWriter(m))
             {
-                w.Write(Pack!=null?DiscoveryMagic:Camp.Bound?CampMagic:Magic);
+                w.Write(Pack!=null?BasinMagic:Camp.Bound?CampMagic:Magic);
                 if(Pack!=null)
                 {
                     w.Write((byte)(Camp.Bound?(Camp.Across?3:1):1));
                     w.Write(Camp.Bound?Key(Camp.Center.X,Camp.Center.Y,Camp.Center.Z):-1);
                     Pack.Write(w);
-                    w.Write((byte)(Guard.Won&&Discovery==2?4:Discovery));
+                    w.Write((byte)((BellDiscovered?8:0)|(Guard.Won&&Discovery==2?4:Discovery)));
                 }
                 else if(Camp.Bound)
                 {
@@ -248,7 +249,8 @@ namespace StarGate.World
             using(var r=new BinaryReader(new MemoryStream(SaveEnvelope.Unwrap(File.ReadAllBytes(path)))))
             {
                 int version=r.ReadInt32();
-                bool discoverySave=version==DiscoveryMagic;
+                bool basinSave=version==BasinMagic;
+                bool discoverySave=version==DiscoveryMagic||basinSave;
                 if(discoverySave)version=CraftMagic;
                 if(version!=Magic&&version!=FieldMagic&&version!=CampMagic&&version!=CraftMagic)throw new InvalidDataException();
                 int flags=version==CampMagic||version==CraftMagic?r.ReadByte():version==FieldMagic?1:0;
@@ -261,6 +263,11 @@ namespace StarGate.World
                     grid.Pack=FieldPack.Read(r);
                 }
                 int stage=discoverySave?r.ReadByte():0;
+                if(basinSave)
+                {
+                    grid.BellDiscovered=(stage&8)!=0;
+                    stage&=~8;
+                }
                 int[] amounts=FieldPack.Starter();
                 int count=r.ReadInt32();
                 if(count<0||count>grid.cells.Length)throw new InvalidDataException();

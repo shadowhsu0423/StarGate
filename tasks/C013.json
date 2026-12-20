@@ -1,0 +1,32 @@
+{
+  "id": "C013",
+  "provider": "codex",
+  "depends": [
+    "C012"
+  ],
+  "goal": "整合圓桌 12B 掩體掃描、刻痕導震和可選古鐘事件",
+  "context": "A09、A10、P05。延續 C012 操作與美術方向。",
+  "constraints": "不得自動開戰或重複配送、無額外費用、相容舊檔",
+  "expected": "可打包的戰鬥地形和可逆探索原型",
+  "acceptance": [
+    "掃描與傷害同判定",
+    "刻痕挖斷、砂岩反震、回填、存讀",
+    "古鐘不重複發獎",
+    "主線及 Unity 實機回歸"
+  ],
+  "files": [
+    "src/World/Quarry.cs",
+    "src/World/ValeGrid.cs",
+    "src/World/ValleyEvents.cs",
+    "Unity/Assets/QuarryView.cs",
+    "Unity/Assets/ValleyView.cs",
+    "Unity/Assets/TrialHud.cs",
+    "Unity/Assets/PadInput.cs",
+    "Unity/Assets/ValleyEventsView.cs",
+    "Unity/Assets/Landmarks.cs",
+    "tests/World/ValleyEventsTests.cs",
+    "docs/P1.md",
+    "docs/STATUS.md",
+    "docs/GDD.md"
+  ]
+}

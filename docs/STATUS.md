@@ -1,5 +1,9 @@
 # 交接紀錄 ｜ 2026-12-20 台灣
 
+## C012 ｜ 護礦機械，待真人試玩
+
+基準 09f4e50，啟動 Codex-C012/local/Trial-vQR3j3/Builds/StarGate.exe。方向見 GDD A10、P05，操作與存讀限制見 [P1](P1.md)。本機 StudioChat「戰鬥與打寶」有 GPT、Gemini 的原始意見與 Codex 取捨紀錄。接入 G059。初包 Trial-DgPn6d 已看預覽，依 Gemini 的公平性意見加入實際遮蔽與出圈提示、放寬反擊範圍、近床保護及觸發前警告。第二包 smoke.log 通過 KEEPER_PASS 和其餘八項。QuarryTests 驗證三擊、反擊上限、撤退、牆、震波及勝利存讀。仍需真人檢視視野遮擋、難度、反擊手感與探索動機。沒有改變正式死亡規則。新開對話可主動在圓桌討論具體設計分歧，遵守費用與資訊界線。
+
 ## C011 ｜ Gemini 驗收資料與探索試玩
 
 基準 3a47a99，試玩入口 Codex-C011/local/Trial-Q5sjiu/Builds/StarGate.exe。G022 鏡頭與 G063 線索已接入。G081–G137 回件狀態、限制見 [審查表](ReviewVectors.md)，G138 起屬下一批提示文案，不自動合併。操作見 [P1](P1.md)。local/all.log、local/vectors-Oloulz 及 Trial-Q5sjiu/smoke.log 為驗證紀錄。Windows 自動測試通過 CAMERA_PASS、DISCOVERY_PASS 及 C010 既有六項。待玩家實測窄洞視角、提示方向、長時效能和手把。未進行美術改動。

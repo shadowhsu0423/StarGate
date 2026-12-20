@@ -101,6 +101,26 @@ public sealed partial class TrialHud
             GUI.color = prevColor;
         }
     }
+    public void DrawThreat(string line,bool warning,bool exposed,float hurt,float impact,bool won)
+    {
+        EnsureInit();
+        float w=Screen.width,h=Screen.height;
+        Color old=GUI.color;
+        float width=Mathf.Min(w,won?208:464);
+        Rect box=new Rect((w-width)*.5f,won?8:Mathf.Min(122,h*.2f),width,40);
+        DrawPanel(box);
+        GUI.color=warning?new Color(1,.32f,.12f):exposed?Color.cyan:Gold;
+        GUI.DrawTexture(new Rect(box.x,box.y,width,3),Texture2D.whiteTexture);
+        GUI.color=Color.white;
+        GUI.Label(box,line,centerBodyStyle);
+        if(hurt>0||impact>0)
+        {
+            GUI.color=hurt>0?new Color(1,.13f,.02f,hurt*2):new Color(1,.74f,.25f,impact*2);
+            GUI.DrawTexture(new Rect(0,0,w,8),Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(0,h-8,w,8),Texture2D.whiteTexture);
+        }
+        GUI.color=old;
+    }
     private void EnsureInit()
     {
         if (initialized) return;
@@ -131,7 +151,7 @@ public sealed partial class TrialHud
         float bh = hasNotice ? 148f : 120f;
         Rect box = new Rect((w - 520f) * 0.5f, (h - bh) * 0.5f, 520f, bh);
         DrawPanel(box);
-        GUI.Label(new Rect(box.x, box.y + 14f, box.width, 32f), chinese ? "霧嶺谷　／　自由建造 C011" : "Mist Vale   /   Sandbox C011", centerTitleStyle);
+        GUI.Label(new Rect(box.x, box.y + 14f, box.width, 32f), chinese ? "霧嶺谷　／　自由建造 C012" : "Mist Vale   /   Sandbox C012", centerTitleStyle);
         string start = pad ? (chinese ? "按 Start 開始與暫停" : "Press Start to Play / Pause") : (chinese ? "點擊畫面開始｜Esc 釋放滑鼠" : "Click to Start | Esc to Release");
         GUI.Label(new Rect(box.x, box.y + 52f, box.width, 26f), start, centerBodyStyle);
         GUI.Label(new Rect(box.x, box.y + 82f, box.width, 24f), chinese ? "WASD 移動　Shift 跑　B 鋪床　R 回家　F1 更多" : "WASD Move   Shift Run   B Bed   R Home   F1 Help", centerBodyStyle);

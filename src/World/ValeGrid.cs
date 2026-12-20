@@ -220,7 +220,7 @@ namespace StarGate.World
                     w.Write((byte)(Camp.Bound?(Camp.Across?3:1):1));
                     w.Write(Camp.Bound?Key(Camp.Center.X,Camp.Center.Y,Camp.Center.Z):-1);
                     Pack.Write(w);
-                    w.Write((byte)Discovery);
+                    w.Write((byte)(Guard.Won&&Discovery==2?4:Discovery));
                 }
                 else if(Camp.Bound)
                 {
@@ -285,7 +285,11 @@ namespace StarGate.World
                     if(!grid.changed.Contains(k))throw new InvalidDataException();
                 }
                 if(grid.Pack!=null&&version!=CraftMagic)grid.Pack=new FieldPack(amounts);
-                if(grid.Pack!=null)grid.RestoreDiscovery(stage);
+                if(grid.Pack!=null)
+                {
+                    grid.Guard.Won=stage==4;
+                    grid.RestoreDiscovery(stage==4?2:stage);
+                }
                 if(bed>=0&&!grid.Camp.Pitch(X(bed),bed%32,Z(bed),(flags&2)!=0))throw new InvalidDataException();
                 if(r.BaseStream.Position!=r.BaseStream.Length)throw new InvalidDataException();
             }

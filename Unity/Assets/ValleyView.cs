@@ -8,7 +8,7 @@ using System.Collections.Generic;
 using StarGate.World;
 using System.Globalization;
 
-public sealed class ValleyView : MonoBehaviour
+public sealed partial class ValleyView : MonoBehaviour
 {
     public Shader terrainShader;
     public Shader landscape;
@@ -36,7 +36,8 @@ public sealed class ValleyView : MonoBehaviour
     string LegacyPath { get { return Path.Combine(Application.persistentDataPath, world.Pack==null?"vale-contact-f1.dat":"vale-gather-p1.dat"); } }
 
     bool crafting,releaseButtons;
-    string SavePath {get{return world.Pack==null?CampPath:Path.Combine(Application.persistentDataPath,"vale-discovery-p1.dat");}}
+    string SavePath {get{return world.Pack==null?CampPath:Path.Combine(Application.persistentDataPath,"vale-keeper-p1.dat");}}
+    string DiscoveryPath {get{return world.Pack==null?CampPath:Path.Combine(Application.persistentDataPath,"vale-discovery-p1.dat");}}
     string WorkshopPath {get{return world.Pack==null?CampPath:Path.Combine(Application.persistentDataPath,"vale-workshop-p1.dat");}}
     string CampPath {get{return Path.Combine(Application.persistentDataPath,world.Pack==null?"vale-free-camp.dat":"vale-pack-camp.dat");}}
     Material Paint(string hex)
@@ -58,6 +59,7 @@ public sealed class ValleyView : MonoBehaviour
         world = new ValeGrid(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-freeBuild")<0);
         surface = new Material(landscape);
         trees=new[]{Paint("67432E"),Paint("175252"),Paint("49836A"),Paint("CC6132"),Paint("FFA644")};
+        CreateGuard();
         Landmarks.Arch(Paint("D88B35"),Paint("12DFC1"));
         var sun = new GameObject("Dawn").AddComponent<Light>();
         sun.type = LightType.Directional;
@@ -193,6 +195,7 @@ public sealed class ValleyView : MonoBehaviour
         world.Undo();
         if(world.Discovery!=2)throw new System.Exception("Lost discovery");
         Debug.Log("DISCOVERY_PASS uncover, reveal, retain");
+        TestKeeper();
         world=new ValeGrid();
         Reload();
         for(int s=1;s<=32;s*=2)
@@ -240,6 +243,15 @@ public sealed class ValleyView : MonoBehaviour
         }
         if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-previewCraft")>=0)
         {previewStrike=true;crafting=true;yield return null;}
+        if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-previewGuard")>=0&&
+           System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-previewOnly")>=0)
+        {
+            previewStrike=true;
+            world.Edit(96,104,112,8,0);world.Edit(96,96,112,8,0);Reload();
+            MoveToKeeper();view=1;yaw=0;pitch=20;PositionCamera();
+            for(int i=0;i<8;i++)GuardFrame(.1f);
+            yield return null;
+        }
         yield return new WaitForEndOfFrame();
         var image=new Texture2D(Screen.width,Screen.height,TextureFormat.RGB24,false);
         image.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);
@@ -315,6 +327,7 @@ public sealed class ValleyView : MonoBehaviour
     string performance="";
     void Spawn()
     {
+        ResetGuard();
         cameraView=-1;
         var safe=world.Camp.Resolve();
         CancelAction();
@@ -494,7 +507,8 @@ public sealed class ValleyView : MonoBehaviour
         }
         if(broken&&stage!=world.Discovery)
         {
-            Tell(DiscoveryText(true),DiscoveryText(false));
+            if(world.Discovery==2)Tell("守衛已醒。閃開後打青色核心","Dodge, then hit the cyan core.");
+            else Tell(DiscoveryText(true),DiscoveryText(false));
             until=Time.unscaledTime+5;
         }
         else if(broken&&breaks)Tell("鎬已損壞","Pick broke");
@@ -530,13 +544,14 @@ public sealed class ValleyView : MonoBehaviour
             if(Pick(ray,head,out hit,out a,out n))material=world.Block(a.x,a.y,a.z);
             CancelAction();return;
         }
+        if(TryCounter(ray,head,Input.GetMouseButton(0)||pad.Dig))return;
         Act(ray,head,Input.GetMouseButton(0)||pad.Dig,Input.GetMouseButton(1)||pad.Place,Time.deltaTime);
     }
 
     string DiscoveryText(bool zh)
     {
         if(world.Discovery==0)return "";
-        if(world.Discovery==1)return zh?"青晶下有刻痕，往下再挖一格":"Etching found. Dig one deeper.";
+        if(world.Discovery==1)return zh?"再挖一格會喚醒守衛，留意紅圈":"Dig deeper to wake the guard.";
         if(!world.VeinPresent)return zh?"遺跡石刻 · 礦脈已挖開":"Glyph / Vein uncovered";
         Vector3 offset=new Vector3(10.5f,0,16.5f)-actor.transform.position;
         offset.y=0;
@@ -625,13 +640,14 @@ public sealed class ValleyView : MonoBehaviour
         try
         {
             if (Input.GetKeyDown(KeyCode.F5)) { world.Save(SavePath); Tell("已儲存","Terrain saved"); }
-            if (Input.GetKeyDown(KeyCode.F9)) { var loaded=ValeGrid.Load(File.Exists(SavePath)?SavePath:File.Exists(WorkshopPath)?WorkshopPath:File.Exists(CampPath)?CampPath:LegacyPath);
+            if (Input.GetKeyDown(KeyCode.F9)) { var loaded=ValeGrid.Load(File.Exists(SavePath)?SavePath:File.Exists(DiscoveryPath)?DiscoveryPath:File.Exists(WorkshopPath)?WorkshopPath:File.Exists(CampPath)?CampPath:LegacyPath);
                 if((loaded.Pack==null)!=(world.Pack==null))throw new InvalidDataException();
                 CancelAction();world=loaded;Reload(); Tell("已讀取存檔","Terrain restored"); }
         }
         catch (FileNotFoundException) { Tell("還沒有存檔","No save yet"); }
         catch (System.Exception e) { Debug.LogWarning(e.Message); Tell("存讀失敗，請查看紀錄","Save or load failed"); }
         PositionCamera();
+        GuardFrame(Time.deltaTime);
         if(view!=2)Controls();else CancelAction();
     }
 
@@ -640,5 +656,6 @@ public sealed class ValleyView : MonoBehaviour
         if(crafting){hud.DrawWorkshop(world,chinese,pad.Connected);return;}
         bool active=previewStrike||Cursor.lockState==CursorLockMode.Locked;
         hud.Draw(chinese,pad.Connected,active,view,world.Count,DiscoveryText(chinese),Time.unscaledTime<until?notice:active?Label():"",world.Pack,material,stamina.Current,performance);
+        if(active)DrawGuard();
     }
 }

@@ -29,6 +29,8 @@ namespace StarGate.World
             bool first=target!=key||previous!=m;
             if(first){Progress=0;target=key;previous=m;}
             float duration=Duration(m)/(grid.Pack==null?1:grid.Pack.Speed(m));
+            bool pick=grid.Pack!=null&&grid.Pack.ActivePick!=0;
+            duration/=grid.Guard.MiningFactor(x,y,z,m,pick);
             int beat=(int)(Progress*duration/.24f);
             // A long frame or app resume must never break a fresh block.
             Progress+=Math.Min(seconds,.08f)/duration;
@@ -36,6 +38,7 @@ namespace StarGate.World
             if(Progress<.99999f)return false;
             Cancel();
             if(!grid.Edit(x*8,y*8,z*8,8,0))return false;
+            grid.Guard.Mined(m,pick);
             grid.Wear(m);
             return true;
         }

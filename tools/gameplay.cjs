@@ -5,5 +5,6 @@ module.exports = [
   'modules/G013/Durability.cs',
   'modules/G052/MaterialLock.cs',
   'modules/G022/CameraRig.cs',
+  'modules/G059/GuardState.cs',
   'modules/G063/SecretClue.cs'
 ];

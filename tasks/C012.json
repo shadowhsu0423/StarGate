@@ -1,0 +1,30 @@
+{
+  "id": "C012",
+  "provider": "codex",
+  "goal": "亮色世界的可選護礦機械遭遇",
+  "depends": [
+    "C011"
+  ],
+  "context": "本人 5.F 與圓桌戰鬥 09:05。A02 A03 A04",
+  "files": [
+    "src/World/Quarry.cs",
+    "src/World/ValeGrid.cs",
+    "src/World/BlockWork.cs",
+    "Unity/Assets/QuarryView.cs",
+    "Unity/Assets/ValleyView.cs",
+    "Unity/Assets/TrialHud.cs",
+    "tools/gameplay.cjs",
+    "tests/World/QuarryTests.cs",
+    "docs/STATUS.md",
+    "docs/P1.md",
+    "docs/GDD.md"
+  ],
+  "constraints": "無強制主線，固定整格，不換美術，不毀建築，數值皆試作",
+  "expected": "預警、避擊、反擊、可用回報",
+  "acceptance": [
+    "牆或走位避擊",
+    "撤退及失敗可重試",
+    "獎勵只觸發一次並存讀",
+    "試玩執行檔驗證"
+  ]
+}

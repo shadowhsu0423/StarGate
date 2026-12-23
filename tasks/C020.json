@@ -1,0 +1,22 @@
+{
+  "id": "C020",
+  "provider": "codex",
+  "depends": [
+    "C019"
+  ],
+  "goal": "把回聲暗室 Blender 樣板轉成可走動、轉視角與戰鬥的 Unity Windows 獨立試玩版",
+  "context": "7e51214 及本機 EchoVault-4K 原創腳本。參考美術頻道 C020。",
+  "files": [
+    "tools/vault.py",
+    "tools/vault.cjs",
+    "Unity/Assets/Vault/",
+    "docs/STATUS.md"
+  ],
+  "constraints": "不改舊遊戲或存檔，場景和旅人暫用，禁止付費和公開",
+  "expected": "本機 Windows 程式、實機截圖、可重建程式碼",
+  "acceptance": [
+    "開場與近景檢查，視角可旋轉",
+    "走到祭壇，守衛可傷害玩家、受擊、擊破，可重試",
+    "查實機日誌、幀率與輸入，真人手感待驗收"
+  ]
+}

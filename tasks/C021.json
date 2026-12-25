@@ -1,0 +1,22 @@
+{
+  "id": "C021",
+  "provider": "codex",
+  "depends": ["C020", "D002"],
+  "goal": "本週用 Gemini 訂閱連續處理單人試玩候選工作，每次一題，遇單題逾時換題，提供本機即時看板。",
+  "files": [
+    "tools/vault-queue.cjs",
+    "tools/vault-topics.txt",
+    "tools/vault-relay.cjs",
+    "tools/vault-relay.test.cjs",
+    "tools/vault-board.cjs",
+    "docs/STATUS.md"
+  ],
+  "context": "以 a853a0a 的回聲暗室為基準。舊 G277–G280 沿用 Codex-C002 紀錄，新增 G281–G999。",
+  "constraints": "僅限本週 OAuth 訂閱，不動額外點數。個別失敗最多補試一次。所有交件保留為文字待審，不直接套用或執行。",
+  "expected": "719 個新工作規格、可見進度和額度、實際回件與接續紀錄。",
+  "acceptance": [
+    "規格與候選檔名不重複，合計顯示 723 張。",
+    "驗證短週期等待、週額度停線、跳單、單次補試與登入錯誤。",
+    "檢查新批次實際交件存檔和下一張的 starting 事件。"
+  ]
+}

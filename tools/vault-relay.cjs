@@ -1,5 +1,7 @@
 'use strict';
 const fs=require('node:fs'),p=require('node:path'),cp=require('node:child_process');
+const manual=process.argv[2]==='--batch';
+// Reuse the original ledger and queue. Never start a second local copy.
 const {dir,old,root,cards}=require('./vault-queue.cjs');
 const {status,save,draw,legacy}=require('./vault-board.cjs');
 const {validate}=require('./dispatch.cjs');
@@ -57,10 +59,20 @@ function choose(list,now){
  const next=list.find(t=>t.state==='deferred'&&t.retryAt<=now&&t.attempt===1);
  return next||list.find(t=>t.state==='queued');
 }
-async function work(){
+function batchDeadline(q,now){
+ if(!Number.isSafeInteger(q.week.reset)||q.week.reset<=now+340000||q.week.reset>now+8*86400000)
+  throw Error('WINDOW');
+ return q.week.reset;
+}
+function batchSize(arg){
+ if(!['1','10','30','100'].includes(arg))throw Error('BATCH');
+ return Number(arg);
+}
+async function work(remaining){
  safe();
  let failures=0,down=0,rate=0;
  while(!fs.existsSync(stop) && Date.now()+340000<deadline){
+  if(remaining<=0)return '指定次數已用完，從工作台可接續';
   if(legacy().at(-1)?.state!=='stopped'){
    await wait('前四張使用原派工序列，完成即接續',7500);continue;
   }
@@ -82,6 +94,8 @@ async function work(){
    await wait('登入或額度讀取失敗，自動重查 '+failures+'/6',[15000,45000,120000,300000,600000,900000][failures-1]);continue;
   }
   const rule=gate(q,deadline,Date.now());
+  if(manual && q.week.reset!==deadline)return '週期已變更，請重新確認';
+  if(manual && deadline>Date.parse('2026-12-26T05:58:46Z') && q.week.remaining<=15)return '已達下週保留線';
   if(rule==='EMPTY')return '本週訂閱額度已用完';
   if(rule==='REST'){
    rate=0;
@@ -101,6 +115,8 @@ async function work(){
   let error='',ok=false;
   try{
    const started=Date.now(),base=id+'-'+started;
+   if(fs.existsSync(stop)||started+340000>=deadline)break;
+   remaining--;
    record(id,attempt===1?'starting':'retry',{attempt,stage:attempt===1?'等待模型回覆':'精簡補試'});
    label='Gemini 執行中 · 逾時自動換單';show();
    try{
@@ -129,19 +145,55 @@ async function work(){
  }
  return fs.existsSync(stop)?'已依停止指示暫停':'本週派工結束，保留未執行項';
 }
+function checkLedger(){
+ const history=fs.readFileSync(log,'utf8').trim().split(/\r?\n/).map(line=>JSON.parse(line));
+ if(!history.some(e=>e.id==='G281' && e.state==='review'))throw Error('LEDGER');
+ const pending=new Set(status().filter(t=>['deferred','queued'].includes(t.state)).map(t=>t.id));
+ for(const card of cards.filter(t=>pending.has(t.id))){
+  const saved=JSON.parse(fs.readFileSync(p.join(dir,'tasks',card.id+'.json')));
+  if(JSON.stringify(saved)!==JSON.stringify(card))throw Error('QUEUE_CHANGED');
+ }
+ return pending.size;
+}
 async function start(){
  const run=p.join(dir,'live');
+ const previousStop=manual && fs.existsSync(stop);
  fs.writeFileSync(run,String(process.pid),{flag:'wx'});
  deadline=Number(process.argv[3]);
- const timer=setInterval(show,5000);
+ let timer;
  let msg='工作程序停止，請檢查紀錄';
  try{
-  if(!Number.isSafeInteger(deadline)||deadline!==Date.parse('2026-12-26T05:58:46Z'))throw Error('WINDOW');
+  let limit=Infinity;
+  if(manual){
+   limit=batchSize(process.argv[3]);
+   checkLedger();
+   if(previousStop)fs.renameSync(stop,p.join(dir,'paused-'+Date.now()+'-'+process.pid));
+   safe();
+   if(!(await cli(['login','--status'])).includes('Google OAuth'))throw Error('AUTH');
+   const q=meter(await cli(['usage','--json']));
+   deadline=batchDeadline(q,Date.now());
+   save('quota.json',JSON.stringify(q));
+   if(status().some(t=>['starting','retry'].includes(t.state)))throw Error('UNFINISHED');
+  }else if(!Number.isSafeInteger(deadline)||deadline!==Date.parse('2026-12-26T05:58:46Z'))throw Error('WINDOW');
+  timer=setInterval(show,5000);
   fs.mkdirSync(results,{recursive:true});
-  record('relay','window',{deadline});
-  msg=await work();
- }catch(e){console.error(Date.now(),e.code||e.name);msg=e.message==='WORKTREE'?'工作區或費用保護異常，安全停止':msg;process.exitCode=1}
- finally{clearInterval(timer);record('relay','stopped',{msg});draw(msg,0,true);fs.unlinkSync(run)}
+  record('relay','window',{deadline,limit:manual?limit:null});
+  msg=await work(limit);
+ }catch(e){
+  msg='停止，請檢查 '+(['WORKTREE','AUTH','WINDOW','BATCH','UNFINISHED','UNKNOWN','LIMIT','SERVICE','TIMEOUT','QUEUE_CHANGED','LEDGER'].includes(e.message)?e.message:'CLI');
+  process.exitCode=1;
+ }finally{
+  clearInterval(timer);
+  try{record('relay','stopped',{msg});draw(msg,0,true)}
+  finally{fs.unlinkSync(run)}
+ }
 }
-module.exports={gate,meter,reason,choose};
-if(require.main===module&&process.argv[2]==='--start')start();
+module.exports={gate,meter,reason,choose,batchSize,batchDeadline};
+if(require.main===module&&process.argv[2]==='--check-batch'){
+ safe();
+ console.log('Ledger verified, pending',checkLedger());
+}
+if(require.main===module&&(manual||process.argv[2]==='--start'))start().catch(e=>{
+ console.error(e.code==='EEXIST'?'已有派工程序，未重複啟動':'派工無法啟動');
+ process.exitCode=1;
+});

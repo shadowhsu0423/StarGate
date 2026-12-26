@@ -1,0 +1,28 @@
+{
+  "id": "C023",
+  "provider": "codex",
+  "depends": [
+    "C022"
+  ],
+  "goal": "驗收守衛分段破甲、登壇回應和獨立派工交接。",
+  "files": [
+    "Unity/Assets/Vault/",
+    "tools/shard.cjs",
+    "tools/screen-replies.cjs",
+    "tools/vault-relay.cjs",
+    "tools/vault-relay.test.cjs",
+    "tools/vault-queue.cjs",
+    "tools/crew.cjs",
+    "Crew.cmd",
+    "docs/STATUS.md",
+    "docs/C023.md"
+  ],
+  "context": "基準 1ef366b。回聲暗室單人試玩，保留七擊與移動。商業帳號另有工作區。",
+  "constraints": "不得覆蓋原交件、額外付費、重派已交件、改存檔、替玩家登入或自動合併。",
+  "expected": "Windows C023 內測、八張圖、審查表、本機工作台和四張商業帳號卡。",
+  "acceptance": [
+    "逐件核對 GLB 零件和來源，固定種子規則不變。",
+    "重來、跳躍、閃避、隔牆、破甲、拾取和登壇自動測試通過，真人待測。",
+    "核對原佇列、互斥、次數上限與工作區狀態，避免實際重送。"
+  ]
+}

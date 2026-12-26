@@ -24,7 +24,7 @@ Shader "StarGate/VaultSurface" {
    sampler3D _Veins;
    sampler2D _Mirror;
    float _Type, _PassMirror, _Cleared;
-   float4 _Tint, _Steps, _Keeper;
+   float4 _Tint, _Steps, _Keeper, _Resonance;
    Out vert(Input v) {
     Out o;
     o.local=v.p.xyz;
@@ -128,6 +128,10 @@ Shader "StarGate/VaultSurface" {
     float3 haze=float3(.019,.057,.14)+.104*blue*saturate((w.y-1)*.08);
     col=lerp(col,haze,fog*.77);
     if(_Type==0)col+=float3(.014,.029,.056)*exp(-dot(core,core)*.017);
+    if(_Resonance.w>0 && (_Type==0 || _Type==2)){
+      float d=length(w.xz-_Resonance.xy)-_Resonance.z;
+      col+=float3(.09,1.85,2.65)*exp(-d*d*7)*_Resonance.w*saturate(2.8-w.y);
+    }
     return float4(max(0,col),1);
    }
    ENDCG

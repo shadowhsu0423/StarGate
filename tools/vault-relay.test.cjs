@@ -1,9 +1,14 @@
 const assert=require('node:assert/strict');
-const {gate,meter,reason,choose}=require('./vault-relay.cjs');
+const {gate,meter,reason,choose,batchSize,batchDeadline}=require('./vault-relay.cjs');
 const {cards}=require('./vault-queue.cjs');
 const now=Date.now(),end=now+3600000;
 const row=(name,n)=>['Gemini Models',name+' Limit Remaining',n+'%',new Date(end).toISOString()].join('\t');
 const quota=(week,five)=>meter(JSON.stringify({response:row('Weekly',week)+'\n'+row('Five Hour',five)}));
+for(const n of ['1','10','30','100'])assert.equal(batchSize(n),Number(n));
+for(const n of ['0','11','1000','01','1e2','',undefined])assert.throws(()=>batchSize(n));
+assert.equal(batchDeadline(quota(71,33),now),end);
+for(const reset of [null,now-1,now+300000,now+9*86400000])
+ assert.throws(()=>batchDeadline({week:{reset}},now));
 assert.equal(gate(quota(1,1),end,now),'OK');
 assert.equal(gate(quota(0,100),end,now),'EMPTY');
 assert.equal(gate(quota(76,0),end,now),'REST');
@@ -21,4 +26,4 @@ assert.equal(choose(a,now+2).id,2);
 a[1].attempt=2;assert.equal(choose(a,now+2).id,3);
 assert.equal(cards.length,719);
 assert.equal(cards.at(-1).id,'G999');
-console.log('16 relay checks passed');
+console.log('Relay checks passed including manual batch limits and weekly boundary');

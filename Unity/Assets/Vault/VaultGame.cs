@@ -126,6 +126,7 @@ namespace StarGate.Vault
             float phase=stride; stride+=speed*dt*11;
             if(!airborne && (int)(phase/Mathf.PI)!=(int)(stride/Mathf.PI)) Play(pos.y<.01f?3:4,.12f);
             Enemy(dt);
+            TickSeals(dt);
             Pose(dt);
             CameraTick(dt);
             TickBurst(dt);
@@ -141,7 +142,7 @@ namespace StarGate.Vault
             rightArm.localRotation=Quaternion.AngleAxis(-24*thrust+cycle*16,Rest*Vector3.right);
             leftArm.localRotation=Quaternion.AngleAxis(-cycle*22+thrust*27,Rest*Vector3.right);
             pike.localRotation=Rest*Quaternion.Euler(68*thrust,-55*thrust,0)*Quaternion.Inverse(Rest);
-            heart.position=center+Vector3.up*(5.38f+.095f*Mathf.Sin(t*1.36f)+(won?.38f:0));
+            heart.position=center+Vector3.up*(5.38f+.095f*Mathf.Sin(t*1.36f)+(won?.38f:0)+.52f*pulse);
             heart.rotation=Quaternion.Euler(0,t*(won?28:4),0);
             Shader.SetGlobalVector("_Steps",new Vector4(pos.x,pos.y,pos.z,pos.y<.08f?speed:0));
             lens.damage=hit;
@@ -155,7 +156,7 @@ namespace StarGate.Vault
         {
             var flat=Quaternion.Euler(0,yaw,0);
             battle=Mathf.Lerp(battle,awake && !won?1:0,1-Mathf.Exp(-dt*4f));
-            Quaternion aim=Quaternion.Euler(pitch+battle*11,yaw,0);
+            Quaternion aim=Quaternion.Euler(Mathf.Min(76,pitch+battle*18),yaw,0);
             float fraction=Mathf.Clamp01((radius-5.35f)/2.38f);
             Vector3 neck=pos+Vector3.up*Mathf.Lerp(1.36f,2.43f,fraction);
             Vector3 shoulder=flat*Vector3.right*Mathf.Lerp(.9f,1.48f,fraction);

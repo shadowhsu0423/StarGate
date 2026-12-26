@@ -1,6 +1,8 @@
 'use strict';
 const fs=require('node:fs'),p=require('node:path'),{validate}=require('./dispatch.cjs');
-const root=p.resolve(__dirname,'..'),dir=p.join(root,'local','relay'),old=p.resolve(root,'..','Codex-C002');
+const root=p.resolve(__dirname,'..'),old=p.resolve(root,'..','Codex-C002');
+const resume=['--batch','--check-batch'].includes(process.argv[2]) && require.main?.filename===p.join(__dirname,'vault-relay.cjs');
+const dir=p.join(resume?p.resolve(root,'../Codex-C021'):root,'local','relay');
 const lines=fs.readFileSync(p.join(__dirname,'vault-topics.txt'),'utf8').trim().split(/\r?\n/);
 const cards=[];
 const context='StarGate 單人優先，Unity 6000.7.1f1 內建管線，Windows、RTX 4050。回聲暗室第三人稱紅披風旅人穿過淺水擊退守衛，左鍵揮槍，右鍵或左Shift閃避，空白跳。守衛一秒蓄力後砸地，範圍2.34，跳高0.66或閃避躲過。7次命中碎晶，拾取登壇。探索版左鍵短按揮擊、對地長按挖、單格附著放置，無方框無尺寸切換。非強制任務，不限天數，禁止持續自動發獎。';

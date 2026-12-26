@@ -69,11 +69,11 @@ namespace StarGate.Vault
             shell=Tint(.073f,.089f,.16f);
             ember=Tint(1,.12f,.014f,3);
             flash=Tint(.07f,.83f,1,4);
+            CreateSeals();
             var gold=Tint(.79f,.35f,.084f);
             var steel=Tint(.19f,.23f,.36f);
             Piece(guard,Vector3.zero,new Vector3(1.09f,1.63f,.84f),shell,0,true);
             Piece(guard,new Vector3(0,0,.34f),new Vector3(.7f,1,.5f),gold,0,true);
-            Piece(guard,new Vector3(0,0,.47f),new Vector3(.52f,.78f,.43f),ember,0,true);
             Piece(guard,new Vector3(0,.73f,.12f),new Vector3(.62f,.46f,.51f),shell);
             Piece(guard,new Vector3(0,.74f,.39f),new Vector3(.47f,.053f,.065f),ember);
             for(int i=0;i<2;i++)
@@ -107,6 +107,7 @@ namespace StarGate.Vault
         }
         void ResetEnemy()
         {
+            ResetSeals();
             sparkTime=0;
             burst.enabled=false;
             awake=won=claimed=false;
@@ -131,6 +132,13 @@ namespace StarGate.Vault
             if(!reach) return;
             TriggerBurst(to.normalized);
             health--;cuts++;enemyFlash=.17f;
+            if(cuts==4)
+            {
+                Play(6,.32f);
+                scatter=.4f;
+                originHit=guard.position+guard.forward*.62f;
+                chips.rotation=guard.rotation;
+            }
             Play(2,.34f);
             if(health==0)
             {
@@ -151,6 +159,7 @@ namespace StarGate.Vault
                 Play(6,.41f);
             }
             if(!awake) return;
+            TickChips(dt);
             stateTime+=dt;
             enemyFlash=Mathf.Max(0,enemyFlash-dt);
             stun-=dt;
@@ -205,6 +214,7 @@ namespace StarGate.Vault
             float ground=Ground(enemyPos);
             guard.position=enemyPos+Vector3.up*(ground+1.52f+rise+.1f*Mathf.Sin(t*3)-.15f*charge- .29f*Mathf.Max(0,stun));
             guard.rotation=Quaternion.Euler(0,Angle(to),0);
+            OpenShell(dt);
             for(int i=0;i<2;i++) fists[i].localPosition=new Vector3((i==0?-1:1)*(.86f-charge*.33f),.06f+charge*.98f-Mathf.Clamp01(stun)*.49f,.14f+charge*.45f);
             shell.SetVector("_Tint",enemyFlash>.052f?new Vector4(.14f,.33f,.49f,.52f):new Vector4(.073f,.089f,.16f,0));
             ember.SetVector("_Tint",new Vector4(1,.081f,.008f,2+charge*5));

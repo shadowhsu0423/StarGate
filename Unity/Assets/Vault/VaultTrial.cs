@@ -74,7 +74,7 @@ namespace StarGate.Vault
             {
                 string line=!awake?"WASD  移動     ·     滑鼠  環視     ·     滾輪  遠近     ·     F1  隱藏提示":
                     !won?(charge>0?"落拳前按空白鍵跳起，或按右鍵閃避":"面向守衛，靠近後按住左鍵揮槍     ·     右鍵閃避"):
-                    !claimed?"靠近藍色碎晶拾取":Flat(pos-center).magnitude>2.85f?"沿石階登上祭壇":"暗室已甦醒     ·     R  再次挑戰     ·     F1  隱藏提示";
+                    !claimed?"靠近藍色碎晶拾取":!activated?"沿石階登上祭壇":"暗室已甦醒     ·     R  再次挑戰     ·     F1  隱藏提示";
                 Text(line,835,20,charge>0?sand:Color.white);
             }
         }
@@ -98,6 +98,23 @@ namespace StarGate.Vault
             Destroy(smaller);
             ok &= lens.MirrorMask==(original & ~(1<<4));
             Debug.Log("C022 camera, bounds and reflection "+ok);
+            pos=center+Vector3.back*2.3f;
+            TickSeals(.01f);
+            ok &= !activated;
+            claimed=true; airborne=true;
+            TickSeals(.01f);
+            ok &= !activated;
+            airborne=false;
+            TickSeals(.01f);
+            ok &= activated && pulse>.9f;
+            pos=start;
+            TickSeals(2);
+            pos=center+Vector3.back*2.3f;
+            TickSeals(.01f);
+            ok &= activated && pulse==0;
+            ResetRun();
+            ok &= !activated && !claimed && opening==0;
+            Debug.Log("C023 seal boundaries "+ok);
             awake=true;
             enemyPos=Flat(pos)+Vector3.back;
             yaw=0;
@@ -149,10 +166,16 @@ namespace StarGate.Vault
             Debug.Log("C020 battle "+pos+" foe "+enemyPos+" charge "+charge);
             for(int j=0;j<165;j++) Step(1f/60,Vector2.zero,false,false,false);
             bool damaged=life<5;
-            bool seenDrop=false, seenBurst=false;
+            bool seenDrop=false, seenBurst=false, cracked=false, open=false;
             for(int j=0;j<255;j++){
                 yaw=Angle(Flat(enemyPos-pos));
                 Step(1f/60,Flat(enemyPos-pos).magnitude>1.0f?Vector2.up:Vector2.zero,true,false,false);
+                if(cuts==2 && opening>.25f && opening<.3f) cracked=true;
+                if(!open && cuts>=4 && !won && opening>=1)
+                {
+                    open=rings.gameObject.activeInHierarchy && chips.gameObject.activeInHierarchy;
+                    visuals &= Shot("Exposed");
+                }
                 if(!seenBurst && burst.enabled && impactMaterial.GetFloat("_Frame")>=2)
                 {
                     seenBurst=true;
@@ -173,13 +196,17 @@ namespace StarGate.Vault
             hidden=true;
             yield return new WaitForEndOfFrame();
             visuals &= Shot("Altar");
+            pitch=38;
+            CameraTick(.2f);
+            visuals &= Shot("Seals");
             yaw=175;pitch=8;
             CameraTick(.2f);
             Debug.Log("C022 reverse "+radius+" hidden "+closeCamera);
             visuals &= Shot("Reverse");
             eye.targetTexture=null;
             output.Release();
-            bool pass=won && claimed && damaged && Flat(center-pos).magnitude<2.85f && visuals && checks
+            Debug.Log("C023 armour "+cracked+"/"+open+" altar "+activated+" position "+pos);
+            bool pass=won && claimed && damaged && activated && cracked && open && cuts==7 && Flat(center-pos).magnitude<2.85f && visuals && checks
                 && seenDrop && seenBurst && impactShader.isSupported && !burst.enabled;
             foreach(int rate in new[]{30,60,120})
             {
@@ -200,7 +227,8 @@ namespace StarGate.Vault
             }
             ResetRun();
             pass &= !awake && life==5;
-            Debug.Log("C022 test "+(pass?"PASS":"FAIL"));
+            pass &= !activated && opening==0 && pulse==0 && !chips.gameObject.activeSelf && !rings.gameObject.activeSelf;
+            Debug.Log("C023 test "+(pass?"PASS":"FAIL"));
             Application.Quit(pass?0:1);
         }
         bool Shot(string name)

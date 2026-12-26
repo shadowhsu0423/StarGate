@@ -56,7 +56,9 @@ function review(card) {
   }
   return row;
 }
-const list=status().filter(t=>t.state==='review' && t.id<='G531').map(review);
+const lower=process.argv[2]||'G277',upper=process.argv[3]||'G999';
+if(!/^G\d{3}$/.test(lower)||!/^G\d{3}$/.test(upper)||lower>upper)throw Error('Range');
+const list=status().filter(t=>t.state==='review' && t.id>=lower && t.id<=upper).map(review);
 fs.writeFileSync(path.join(out,'review.json'),JSON.stringify(list,null,2));
 const count=key=>list.filter(r=>r.flags.includes(key)).length;
 console.log({total:list.length,flagged:list.filter(r=>r.flags.length).length,

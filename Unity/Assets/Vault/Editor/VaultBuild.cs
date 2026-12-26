@@ -13,6 +13,12 @@ public static class VaultBuild
         game.chamber=AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Vault/Chamber.bytes");
         game.echoShard=AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Vault/EchoShard.bytes");
         if (!game.echoShard) throw new System.Exception("Missing EchoShard.bytes");
+        game.echoSeal=AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Vault/EchoSeal.bytes");
+        if (!game.echoSeal) throw new System.Exception("Missing EchoSeal.bytes");
+        game.echoCore=AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Vault/EchoCore.bytes");
+        game.echoRings=AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Vault/EchoRings.bytes");
+        game.echoChips=AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Vault/EchoChips.bytes");
+        if (!game.echoCore || !game.echoRings || !game.echoChips) throw new System.Exception("Missing guard meshes");
         game.surface=Shader.Find("StarGate/VaultSurface");
         game.prism=Shader.Find("StarGate/Prism");
         game.impactShader=Shader.Find("slashfx/Flipbook");

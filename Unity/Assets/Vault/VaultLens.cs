@@ -15,9 +15,10 @@ namespace StarGate.Vault
             reflection.enabled = false;
         }
 
+        internal bool skipMirror;
         void OnPreCull()
         {
-            if(lens.pixelWidth<1 || lens.pixelHeight<1) return;
+            if(skipMirror || lens.pixelWidth<1 || lens.pixelHeight<1) return;
             int w = Mathf.Clamp(lens.pixelWidth / 2, 320, 1280);
             int h = Mathf.Clamp(lens.pixelHeight / 2, 180, 720);
             if (!pool || w != pool.width || h != pool.height)

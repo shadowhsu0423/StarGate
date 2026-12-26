@@ -25,7 +25,12 @@ namespace StarGate.Vault
             ResetRun();
             NewValley();
             Lock(true);
-            if(autoTest) StartCoroutine(Probe());
+            if(Array.IndexOf(Environment.GetCommandLineArgs(),"-mirrorCheck")>=0)
+            {
+                autoTest=true;Application.runInBackground=true;
+                EnterCave();hidden=true;Lock(false);StartCoroutine(ReflectionProbe());
+            }
+            else if(autoTest) StartCoroutine(Probe());
         }
         void Lock(bool active)
         {

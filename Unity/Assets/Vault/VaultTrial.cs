@@ -181,9 +181,16 @@ namespace StarGate.Vault
             yield return new WaitForEndOfFrame();
             SaveField("Bridge");
             checks &= CrossField();
+            checks &= CheckWorks();
+            yield return null;
+            yield return new WaitForEndOfFrame();
+            SaveField("Tower");
+            EnterCave();
             hidden=true;eye.enabled=false;eye.targetTexture=output;
             ResetRun();
             checks &= CheckChanges(output);
+            checks &= WallCycles(false);
+            checks &= WallCycles(true);
             checks &= CheckForge();
             checks &= CheckHunt();
             checks &= PathCheck();
@@ -376,7 +383,7 @@ namespace StarGate.Vault
             ResetRun();
             pass &= !awake && life==5;
             pass &= !activated && opening==0 && pulse==0 && !chips.gameObject.activeSelf && !rings.gameObject.activeSelf;
-            Debug.Log("C028 test "+(pass?"PASS":"FAIL"));
+            Debug.Log("C029 test "+(pass?"PASS":"FAIL"));
             Application.Quit(pass?0:1);
         }
         bool Shot(string name)

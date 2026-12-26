@@ -1,0 +1,22 @@
+{
+  "id": "C029",
+  "provider": "codex",
+  "goal": "溪谷搭建、可拆木階、石塔寶箱、日報鏡頭和反射實測",
+  "context": "C028、12/26 尋寶日報",
+  "depends": [
+    "C028"
+  ],
+  "files": [
+    "Unity/Assets/Vault/",
+    "tools/crew.cjs",
+    "docs/STATUS.md",
+    "docs/C029.md",
+    "README.md"
+  ],
+  "constraints": "本機隔離測試，不新增外掛與付費，保留 main",
+  "expected": "Windows 遊戲、驗收紀錄、GitHub develop 交接",
+  "acceptance": [
+    "木料收支、拆回、疊放、跳上塔與防重領",
+    "十次貼牆與原流程回歸"
+  ]
+}

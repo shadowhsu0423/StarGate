@@ -13,6 +13,7 @@ namespace StarGate.Vault
         void NewValley()
         {
             if(daylight==null)Landscape();
+            ResetWorks();
             wood=built=0;gathering=-1;chop=0;
             bridgeGrid=new BuildGrid(new Cell(0,0,-2));
             foreach(var part in decks)part.gameObject.SetActive(false);
@@ -21,7 +22,7 @@ namespace StarGate.Vault
         }
         void EnterValley()
         {
-            outside=true;
+            outside=true;lens.skipMirror=true;
             pos=valley+new Vector3(0,0,-9);
             heading=yaw=0;pitch=6;zoom=radius=5.8f;
             dash=attack=dy=follow=0;airborne=false;first=false;
@@ -31,7 +32,7 @@ namespace StarGate.Vault
         }
         void EnterCave()
         {
-            outside=false;
+            outside=false;lens.skipMirror=false;marker.gameObject.SetActive(false);breaking=0;
             pos=start;yaw=0;heading=22.9183f;pitch=-3.405f;
             zoom=radius=7.73f;eye.fieldOfView=38.48f;eye.farClipPlane=78;
             speed=dy=dash=attack=0;airborne=false;first=true;
@@ -83,13 +84,15 @@ namespace StarGate.Vault
                 q.z=p.z;
                 if(!FloorAt(q))q.x=p.x;
             }
+            if(SurfaceY(q)>q.y+.01f){q.x=p.x;q.z=p.z;}
+            if(q.y>SurfaceY(q)+.01f)airborne=true;
             if(airborne)
             {
                 dy-=17*dt;q.y+=dy*dt;
-                if(q.y<=0)
+                if(q.y<=SurfaceY(q))
                 {
                     if(!FloorAt(q))q=new Vector3(0,0,p.z>3.3f && built==5?4:-2);
-                    q.y=dy=0;airborne=false;
+                    q.y=SurfaceY(q);dy=0;airborne=false;
                 }
             }
             pos=valley+q;
@@ -99,19 +102,20 @@ namespace StarGate.Vault
             if(i!=gathering || !harvest || airborne)chop=0;
             gathering=i;
             attack=Mathf.Max(0,attack-dt);
-            if(i>=0 && harvest && !airborne)
+            if(i>=0 && harvest && !airborne && Height(AimCell())==0)
             {
                 heading=Angle(nodes[i]-Flat(q));
                 if(attack<=0){attack=.42f;Play(2,.4f);}
                 chop+=dt;
                 if(chop>=1 && (i<2 || pack.Add(rock.Ore,2)))
                 {
-                    if(i<2)wood+=3;
+                    if(i<2)wood+=6;
                     caches[i].gameObject.SetActive(false);
                     chop=0;Play(5,.32f);
                 }
             }
-            if(place)Build();
+            if(built==5)WorksTick(dt,harvest,place,use);
+            else if(place)Build();
             if(use && Flat(q-gate).magnitude<2.2f){EnterCave();return;}
             dial.Rotate(0,dt*54,0);
             Pose(dt);FieldCamera();
@@ -123,12 +127,14 @@ namespace StarGate.Vault
             Box(476,26,648,67,new Color(.02f,.055f,.09f,.84f));
             Text("落日溪谷     /     木料 "+wood+"     ·     木橋 "+built+" / 5     ·     晶礦 "+pack.Count(rock.Ore),37,22,sand);
             string line=(p-gate).magnitude<2.2f?"按 E 穿過星門，攜帶材料進入暗室":
-                i>=0?(i<2?"按住左鍵拆取木料   +3":"按住左鍵採集晶礦   +2"):
+                AtChest() || Height(AimCell())>0?WorksTip():
+                i>=0?(i<2?"按住左鍵採集木料   +6":"按住左鍵採集晶礦   +2"):
                 built<5?(wood==0?"走近河岸兩堆木材，按住左鍵採集":"走到橋頭，按右鍵鋪一段橋，往前走再鋪下一段"):
-                "過橋後可採集兩側晶礦，或走向中央星門";
+                WorksTip();
             Box(355,745,890,111,new Color(.02f,.05f,.09f,.84f));
             Text(line,753,24,Color.white);
             Text("WASD  移動    ·    空白鍵  跳躍    ·    B  行囊    ·    V  直接進暗室",798,18,sand);
+            if(breaking>0)Box(355,852,890*breaking/.65f,4,aqua);
             if(chop>0)Box(355,852,890*chop,4,aqua);
         }
     }

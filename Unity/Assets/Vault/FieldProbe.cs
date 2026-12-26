@@ -25,14 +25,14 @@ namespace StarGate.Vault
             bool ok=outside && !Build();
             WalkTo(nodes[0]+Vector3.back,true);
             WalkTo(nodes[1]+Vector3.back,true);
-            ok &= wood==6 && !Build();
+            ok &= wood==12 && !Build();
             WalkTo(new Vector3(0,0,-2));
             for(int j=0;j<5;j++)
             {
                 ok &= Build();
                 WalkTo(new Vector3(0,0,j-1));
             }
-            ok &= wood==1 && built==5 && !Build();
+            ok &= wood==7 && built==5 && !Build();
             Debug.Log("C028 bridge "+ok+" wood="+wood+" built="+built);
             return ok;
         }

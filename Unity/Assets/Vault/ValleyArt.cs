@@ -85,7 +85,7 @@ namespace StarGate.Vault
             for(int side=-1;side<=1;side+=2)
             {
                 Pine(side*5,0,-5,6,side==1?0xb33815:0x215341);
-                Pine(side*5.4f,0,6,5,0x174537);
+                Pine(side*7.55f,0,6,5,0x174537);
                 for(int i=0;i<3;i++)Block(side*1.28f,.54f+i*.94f,11,1-i*.14f,.92f,1,0x485361);
                 Block(side*1.28f,.88f,11,1.08f,.11f,1.08f,0xf69231);
                 for(int k=0;k<2;k++)Block(side*.92f,.33f,k==0?-1.9f:3.9f,.22f,1.1f,.22f,0x603621);

@@ -38,6 +38,7 @@ public static class VaultBuild
         if (!EditorSceneManager.SaveScene(scene,"Assets/EchoVault.unity")) throw new System.Exception("Scene save failed");
         PlayerSettings.companyName="StarGateStudio";
         PlayerSettings.productName="Echo Vault";
+        PlayerSettings.enableFrameTimingStats=true;
         PlayerSettings.runInBackground=false;
         PlayerSettings.fullScreenMode=FullScreenMode.Windowed;
         PlayerSettings.defaultScreenWidth=1600;

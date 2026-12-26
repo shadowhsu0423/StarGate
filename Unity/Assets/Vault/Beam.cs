@@ -25,6 +25,7 @@ namespace StarGate.Vault
         }
         void Hurt()
         {
+            if(pack.Remove(ward)){breakNotice=1.35f;Play(2,.46f);return;}
             if(shield>0){shield--;Play(2,.46f);}
             else {life--;hit=1;Play(4,.64f);}
         }

@@ -63,6 +63,7 @@ namespace StarGate.Vault
             if(stats) Text(Mathf.RoundToInt(fps)+" FPS     "+Screen.width+" × "+Screen.height,755,16,Color.white);
             if(hidden) return;
             LootHud(sand);
+            ForgeHud(sand);
             if(awake && !won)
             {
                 Text(challenge>0?"裂 隙 守 衛   ·   狂怒":"裂 隙 守 衛",27,19,sand);
@@ -155,6 +156,21 @@ namespace StarGate.Vault
             yield return null;
             yield return new WaitForEndOfFrame();
             bool checks=CheckChanges(output);
+            checks &= CheckForge();
+            for(int i=0;i<60;i++) Step(1f/60,Vector2.zero,false,false,false);
+            for(int i=0;i<36;i++) Step(1f/60,Vector2.zero,true,false,false);
+            eye.targetTexture=null;
+            eye.enabled=true;
+            hidden=false;
+            yield return null;
+            yield return new WaitForEndOfFrame();
+            var miningHud=ScreenCapture.CaptureScreenshotAsTexture();
+            File.WriteAllBytes(Path.Combine(Application.dataPath,"..","Mining.png"),miningHud.EncodeToPNG());
+            Destroy(miningHud);
+            hidden=true;
+            eye.enabled=false;
+            eye.targetTexture=output;
+            ResetRun();
             bool visuals=Shot("Entrance");
             float begin=Time.realtimeSinceStartup;
             for(int j=0;j<135;j++){Step(1f/60,Vector2.zero,false,false,false);eye.Render(); yield return null;}
@@ -307,7 +323,7 @@ namespace StarGate.Vault
             ResetRun();
             pass &= !awake && life==5;
             pass &= !activated && opening==0 && pulse==0 && !chips.gameObject.activeSelf && !rings.gameObject.activeSelf;
-            Debug.Log("C025 test "+(pass?"PASS":"FAIL"));
+            Debug.Log("C026 test "+(pass?"PASS":"FAIL"));
             Application.Quit(pass?0:1);
         }
         bool Shot(string name)

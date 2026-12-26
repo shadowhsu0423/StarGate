@@ -43,6 +43,7 @@ namespace StarGate.Vault
             t=speed=stride=dy=dash=cooldown=attack=hit=0;
             life=5; cuts=0; first=true; airborne=false;
             ResetEnemy();
+            ResetForge();
             Pose(0);
             CameraTick(0);
         }
@@ -65,6 +66,7 @@ namespace StarGate.Vault
                 return;
             }
             if(Input.GetKeyDown(KeyCode.F1)) hidden=!hidden;
+            if(Input.GetKeyDown(KeyCode.E)) MakeWard();
             if(Input.GetKeyDown(KeyCode.F3)) stats=!stats;
             if(Input.GetKeyDown(KeyCode.F) && activated) { EquipAndReturn(); return; }
             if(Input.GetKeyDown(KeyCode.R)) { ResetRun(); return; }
@@ -105,6 +107,7 @@ namespace StarGate.Vault
                 dashDir=dir.sqrMagnitude>.1f?dir:Quaternion.Euler(0,yaw,0)*Vector3.forward;
                 Play(1,.32f);
             }
+            if(Mine(dt,strike && !jump)) strike=false;
             if(strike && life>0 && attack<=0 && dash<=0)
             {
                 attack=.445f;

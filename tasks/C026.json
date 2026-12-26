@@ -1,0 +1,21 @@
+{
+  "id": "C026",
+  "provider": "codex",
+  "goal": "入口採礦、製作和守衛戰單次護符",
+  "files": [
+    "Unity/Assets/Vault/",
+    "tools/crew.cjs",
+    "tools/shard.cjs",
+    "docs/STATUS.md"
+  ],
+  "depends": [
+    "C025"
+  ],
+  "context": "G374 G378，Muse core_diamond，商務 B005 B006 B008 B009 B014 B015",
+  "constraints": "不改存檔、可略過、單局生效",
+  "expected": "Windows 單人內測和採集截圖",
+  "acceptance": [
+    "不可重領，放手重置，製作消耗材料",
+    "三種更新頻率各擋一擊並回歸守衛戰"
+  ]
+}

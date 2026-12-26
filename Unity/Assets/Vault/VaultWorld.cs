@@ -8,7 +8,7 @@ namespace StarGate.Vault
 {
     public sealed partial class VaultGame
     {
-        public TextAsset chamber;
+        public TextAsset chamber, echoShard;
         public Shader surface, prism;
         Camera eye;
         VaultLens lens;
@@ -33,6 +33,27 @@ namespace StarGate.Vault
             m.SetFloat("_Type",type);
             surfaces.Add(type,m);
             return m;
+        }
+        static Mesh ReadMesh(BinaryReader r,string name)
+        {
+            int nv=r.ReadInt32(), ni=r.ReadInt32();
+            var mesh=new Mesh{name=name};
+            mesh.SetVertexBufferParams(nv,
+                new VertexAttributeDescriptor(VertexAttribute.Position,VertexAttributeFormat.Float32,3),
+                new VertexAttributeDescriptor(VertexAttribute.Normal,VertexAttributeFormat.Float32,3),
+                new VertexAttributeDescriptor(VertexAttribute.TexCoord0,VertexAttributeFormat.Float32,4),
+                new VertexAttributeDescriptor(VertexAttribute.TexCoord1,VertexAttributeFormat.Float32,4),
+                new VertexAttributeDescriptor(VertexAttribute.TexCoord2,VertexAttributeFormat.Float32,4));
+            var bytes=r.ReadBytes(nv*72);
+            mesh.SetVertexBufferData(bytes,0,0,bytes.Length);
+            mesh.SetIndexBufferParams(ni,IndexFormat.UInt32);
+            var indices=new int[ni];
+            Buffer.BlockCopy(r.ReadBytes(ni*4),0,indices,0,ni*4);
+            mesh.SetIndexBufferData(indices,0,0,ni);
+            mesh.subMeshCount=1;
+            mesh.SetSubMesh(0,new SubMeshDescriptor(0,ni,MeshTopology.Triangles));
+            mesh.RecalculateBounds();
+            return mesh;
         }
         void World()
         {
@@ -65,23 +86,7 @@ namespace StarGate.Vault
                 for (int i=0;i<count;i++)
                 {
                     string name=r.ReadString();
-                    int nv=r.ReadInt32(), ni=r.ReadInt32();
-                    var mesh=new Mesh{name=name};
-                    mesh.SetVertexBufferParams(nv,
-                        new VertexAttributeDescriptor(VertexAttribute.Position,VertexAttributeFormat.Float32,3),
-                        new VertexAttributeDescriptor(VertexAttribute.Normal,VertexAttributeFormat.Float32,3),
-                        new VertexAttributeDescriptor(VertexAttribute.TexCoord0,VertexAttributeFormat.Float32,4),
-                        new VertexAttributeDescriptor(VertexAttribute.TexCoord1,VertexAttributeFormat.Float32,4),
-                        new VertexAttributeDescriptor(VertexAttribute.TexCoord2,VertexAttributeFormat.Float32,4));
-                    var bytes=r.ReadBytes(nv*72);
-                    mesh.SetVertexBufferData(bytes,0,0,bytes.Length);
-                    mesh.SetIndexBufferParams(ni,IndexFormat.UInt32);
-                    var indices=new int[ni];
-                    Buffer.BlockCopy(r.ReadBytes(ni*4),0,indices,0,ni*4);
-                    mesh.SetIndexBufferData(indices,0,0,ni);
-                    mesh.subMeshCount=1;
-                    mesh.SetSubMesh(0,new SubMeshDescriptor(0,ni,MeshTopology.Triangles));
-                    mesh.RecalculateBounds();
+                    var mesh=ReadMesh(r,name);
                     bool body=joints.TryGetValue(name,out var joint);
                     var t=Anchor(name,Vector3.zero,body?joint:name=="Heart"?heart:transform);
                     var go=t.gameObject;
@@ -120,21 +125,36 @@ namespace StarGate.Vault
             return -.09f;
         }
 
-        Vector3 Move(Vector3 p, Vector3 delta)
+        Vector3 Constrain(Vector3 q, Vector3 origin)
         {
-            Vector3 q=p+delta;
             q.z=Mathf.Clamp(q.z,-9.85f,5.75f);
             q.x=Mathf.Clamp(q.x,-3.14f, q.z<0?2.87f:2.87f+q.z*.37f);
-            Vector3 diff=q-center; diff.y=0;
-            if(diff.magnitude<1.91f) { q=center+diff.normalized*1.91f; q.y=p.y; }
-            if(Physics.CheckCapsule(q+Vector3.up*.39f,q+Vector3.up*1.5f,.255f,1<<9))
+            Vector3 diff=Flat(q-center);
+            if(diff.sqrMagnitude<1.91f*1.91f)
             {
-                Vector3 side=new Vector3(q.x,p.y,p.z);
-                if(!Physics.CheckCapsule(side+Vector3.up*.39f,side+Vector3.up*1.5f,.255f,1<<9)) return side;
-                side=new Vector3(p.x,p.y,q.z);
-                return Physics.CheckCapsule(side+Vector3.up*.39f,side+Vector3.up*1.5f,.255f,1<<9)?p:side;
+                if(diff.sqrMagnitude<.00001f) diff=Flat(origin-center);
+                q=center+(diff.sqrMagnitude<.00001f?Vector3.back:diff.normalized)*1.91f;
+                q.z=Mathf.Min(q.z,5.75f);
             }
+            q.y=origin.y;
             return q;
+        }
+        static bool Free(Vector3 q) => !Physics.CheckCapsule(q+Vector3.up*.39f,q+Vector3.up*1.5f,.255f,1<<9,QueryTriggerInteraction.Ignore);
+        Vector3 Move(Vector3 p, Vector3 delta)
+        {
+            // A 50 ms dash travels 59 cm, more than the full capsule diameter.
+            int steps=Mathf.Max(1,Mathf.CeilToInt(delta.magnitude/.20f));
+            delta/=steps;
+            for(int i=0;i<steps;i++)
+            {
+                var q=Constrain(p+delta,p);
+                if(Free(q)) { p=q; continue; }
+                var side=Constrain(new Vector3(q.x,p.y,p.z),p);
+                if(Free(side) && (side-p).sqrMagnitude>.000001f) { p=side; continue; }
+                side=Constrain(new Vector3(p.x,p.y,q.z),p);
+                if(Free(side)) p=side;
+            }
+            return p;
         }
     }
 }

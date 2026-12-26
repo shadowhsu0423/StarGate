@@ -6,7 +6,7 @@ namespace StarGate.Vault
         Transform guard, warning, arc, prize;
         readonly Transform[] fists = new Transform[2];
         Material ember, shell, flash;
-        float stateTime, enemyFlash, charge, stun;
+        float stateTime, enemyFlash, charge, stun, dropAge, revealTime;
         int health;
         bool awake, won, claimed;
         Vector3 enemyPos;
@@ -64,6 +64,7 @@ namespace StarGate.Vault
         }
         void CreateGuardian()
         {
+            MakeBurst();
             guard=Anchor("Rift warden",Vector3.zero);
             shell=Tint(.073f,.089f,.16f);
             ember=Tint(1,.12f,.014f,3);
@@ -88,7 +89,14 @@ namespace StarGate.Vault
             }
             warning=Ring(transform,Impact,ember);
             prize=Anchor("Echo shard",Vector3.zero);
-            Piece(prize,Vector3.zero,new Vector3(.52f,.91f,.52f),flash,0,true);
+            using(var r=new System.IO.BinaryReader(new System.IO.MemoryStream(echoShard.bytes)))
+            {
+                var jewel=ReadMesh(r,"SG2 Echo shard");
+                if(r.BaseStream.Position!=r.BaseStream.Length || jewel.triangles.Length!=408)
+                    throw new System.IO.InvalidDataException("Echo shard");
+                prize.gameObject.AddComponent<MeshFilter>().sharedMesh=jewel;
+                prize.gameObject.AddComponent<MeshRenderer>().sharedMaterial=Surface(2);
+            }
             arc=Anchor("Spear trail",Vector3.zero);
             for(int j=-9;j<=9;j++)
             {
@@ -99,22 +107,29 @@ namespace StarGate.Vault
         }
         void ResetEnemy()
         {
+            sparkTime=0;
+            burst.enabled=false;
             awake=won=claimed=false;
-            health=7; stateTime=charge=enemyFlash=stun=0;
+            health=7; stateTime=charge=enemyFlash=stun=dropAge=revealTime=0;
             enemyPos=new Vector3(1.2f,0,2.6f);
             guard.gameObject.SetActive(false);arc.gameObject.SetActive(false);
             warning.gameObject.SetActive(false);prize.gameObject.SetActive(false);
             Shader.SetGlobalFloat("_Cleared",0);
             Shader.SetGlobalVector("_Keeper",Vector4.zero);
         }
+        bool ClearStrike(Vector3 target)
+        {
+            return !Physics.Linecast(pos+Vector3.up,target+Vector3.up*(Ground(target)+1f),1<<9,QueryTriggerInteraction.Ignore);
+        }
         void Swing()
         {
             Vector3 to=Flat(enemyPos-pos);
             bool reach=awake && health>0 && to.magnitude<2.95f &&
-                Vector3.Dot(to.normalized,Quaternion.Euler(0,yaw,0)*Vector3.forward)>-.18f;
+                Vector3.Dot(to.normalized,Quaternion.Euler(0,yaw,0)*Vector3.forward)>.25f && ClearStrike(enemyPos);
             heading=reach?Angle(to):yaw;
             Play(0,.28f);
             if(!reach) return;
+            TriggerBurst(to.normalized);
             health--;cuts++;enemyFlash=.17f;
             Play(2,.34f);
             if(health==0)
@@ -144,9 +159,22 @@ namespace StarGate.Vault
             if(won)
             {
                 warning.gameObject.SetActive(false);
-                prize.position=enemyPos+Vector3.up*(Ground(enemyPos)+1.02f+.13f*Mathf.Sin(t*3));
+                dropAge+=dt;
+                revealTime=Mathf.Max(0,revealTime-dt);
+                // Let the stone clear the silhouette before settling within pickup reach.
+                float lift=Mathf.SmoothStep(0,1,Mathf.Clamp01(dropAge/.32f))*
+                    (1-Mathf.SmoothStep(0,1,Mathf.Clamp01((dropAge-.55f)/.48f)));
+                prize.position=enemyPos+Vector3.up*(Ground(enemyPos)+1.02f+1.45f*lift+.09f*Mathf.Sin(t*3));
                 prize.rotation=Quaternion.Euler(0,t*110,0);
-                if(!claimed && dist<1.31f) { claimed=true;Play(5,.39f);prize.gameObject.SetActive(false); }
+                prize.localScale=Vector3.one*Mathf.SmoothStep(.15f,1,Mathf.Clamp01(dropAge*4));
+                if(!claimed && dropAge>=.72f && life>0 && dist<1.31f &&
+                    Mathf.Abs(pos.y-Ground(enemyPos))<1.5f && ClearStrike(enemyPos))
+                {
+                    claimed=true;
+                    revealTime=1.7f;
+                    Play(5,.39f);
+                    prize.gameObject.SetActive(false);
+                }
                 Shader.SetGlobalFloat("_Cleared",claimed?1:.2f);
                 Shader.SetGlobalVector("_Keeper",Vector4.zero);
                 return;
@@ -158,7 +186,7 @@ namespace StarGate.Vault
                     charge+=dt;
                     if(charge>=1)
                     {
-                        if(dist<Impact && dash<=0 && pos.y-Ground(pos)<.66f)
+                        if(dist<Impact && dash<=0 && pos.y-Ground(pos)<.66f && ClearStrike(enemyPos))
                         {
                             life--;hit=1;Play(4,.64f);
                         }
@@ -166,15 +194,19 @@ namespace StarGate.Vault
                         charge=0;stun=1.1f;
                     }
                 }
-                else if(dist<1.83f) {charge=.001f;Play(6,.33f);}
-                else enemyPos+=to.normalized*dt*2.16f;
+                else if(dist<1.83f && ClearStrike(enemyPos)) {charge=.001f;Play(6,.33f);}
+                else
+                {
+                    var from=enemyPos+Vector3.up*Ground(enemyPos);
+                    enemyPos=Flat(Move(from,to.normalized*Mathf.Min(dist,dt*2.16f)));
+                }
             }
             float rise=Mathf.SmoothStep(-2,0,Mathf.Clamp01(stateTime*1.5f));
             float ground=Ground(enemyPos);
             guard.position=enemyPos+Vector3.up*(ground+1.52f+rise+.1f*Mathf.Sin(t*3)-.15f*charge- .29f*Mathf.Max(0,stun));
             guard.rotation=Quaternion.Euler(0,Angle(to),0);
             for(int i=0;i<2;i++) fists[i].localPosition=new Vector3((i==0?-1:1)*(.86f-charge*.33f),.06f+charge*.98f-Mathf.Clamp01(stun)*.49f,.14f+charge*.45f);
-            shell.SetVector("_Tint",enemyFlash>.052f?new Vector4(.59f,.92f,1,1):new Vector4(.073f,.089f,.16f,0));
+            shell.SetVector("_Tint",enemyFlash>.052f?new Vector4(.14f,.33f,.49f,.52f):new Vector4(.073f,.089f,.16f,0));
             ember.SetVector("_Tint",new Vector4(1,.081f,.008f,2+charge*5));
             warning.gameObject.SetActive(charge>0 || stun>.83f);
             warning.position=enemyPos+Vector3.up*(Mathf.Max(0,ground)+.1f+.23f*(1-charge));

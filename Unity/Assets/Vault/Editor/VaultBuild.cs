@@ -11,8 +11,13 @@ public static class VaultBuild
         var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         var game=new GameObject("Echo Vault").AddComponent<VaultGame>();
         game.chamber=AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Vault/Chamber.bytes");
+        game.echoShard=AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Vault/EchoShard.bytes");
+        if (!game.echoShard) throw new System.Exception("Missing EchoShard.bytes");
         game.surface=Shader.Find("StarGate/VaultSurface");
         game.prism=Shader.Find("StarGate/Prism");
+        game.impactShader=Shader.Find("slashfx/Flipbook");
+        if (!game.impactShader || ShaderUtil.ShaderHasError(game.impactShader))
+            throw new System.Exception("Invalid SlashFX shader");
         if (!game.chamber || !game.surface || !game.prism) throw new System.Exception("Missing Vault data");
         if (!EditorSceneManager.SaveScene(scene,"Assets/EchoVault.unity")) throw new System.Exception("Scene save failed");
         PlayerSettings.companyName="StarGateStudio";
@@ -27,5 +32,6 @@ public static class VaultBuild
         var report=BuildPipeline.BuildPlayer(new[]{"Assets/EchoVault.unity"},
             "Builds/EchoVault.exe",BuildTarget.StandaloneWindows64,BuildOptions.None);
         if(report.summary.result!=BuildResult.Succeeded) throw new System.Exception("Build failed");
+        System.IO.File.Copy("Assets/Vault/SlashFX-LICENSE.txt","Builds/SlashFX-LICENSE.txt",true);
     }
 }

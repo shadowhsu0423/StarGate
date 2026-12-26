@@ -1,0 +1,15 @@
+{
+  "id": "C022",
+  "provider": "codex",
+  "depends": ["C020", "C021"],
+  "goal": "試用兩天日報的八個候選，審查 Gemini 與 Muse，將通過的戰鬥與拾取改動納入回聲暗室獨立試玩。",
+  "files": ["Unity/Assets/Vault/", "tools/shard.cjs", "tools/screen-replies.cjs", "docs/C022.md", "docs/STATUS.md"],
+  "context": "基準 5b3d09e。以單人試玩、可讀的攻擊方向、紅圈和掉落物為優先。",
+  "constraints": "原始交件唯讀，候選與成品分離，無付費、無上傳、無存檔變更。",
+  "expected": "隔離試驗紀錄、可重建的晶核、C022 Windows 玩家包與驗收截圖。",
+  "acceptance": [
+    "比對原版與新版本的正反向鏡頭、命中與掉落物。",
+    "背向和隔牆不命中，掉落不重複顯示，重來可再戰。",
+    "Windows 版 -vaultCheck 跑過 30、60、120 Hz 測試，檢查六張實機圖與著色器授權。"
+  ]
+}

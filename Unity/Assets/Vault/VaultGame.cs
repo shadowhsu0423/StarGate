@@ -7,7 +7,7 @@ namespace StarGate.Vault
     {
         Vector3 pos, dashDir;
         float heading, yaw, pitch, zoom, radius, speed, stride, dy, dash, cooldown, attack, t, hit;
-        bool paused, hidden, first, airborne, autoTest, stats;
+        bool paused, hidden, first, airborne, autoTest, stats, closeCamera;
         int life, cuts;
         float fps, follow, battle;
         int frames;
@@ -35,6 +35,7 @@ namespace StarGate.Vault
         {
             pos=start; heading=22.9183f; yaw=0; pitch=-3.405f;
             radius=zoom=7.73f; follow=battle=0; eye.fieldOfView=38.48f;
+            closeCamera=false;
             t=speed=stride=dy=dash=cooldown=attack=hit=0;
             life=5; cuts=0; first=true; airborne=false;
             ResetEnemy();
@@ -127,6 +128,7 @@ namespace StarGate.Vault
             Enemy(dt);
             Pose(dt);
             CameraTick(dt);
+            TickBurst(dt);
         }
         void Pose(float dt)
         {
@@ -144,6 +146,11 @@ namespace StarGate.Vault
             Shader.SetGlobalVector("_Steps",new Vector4(pos.x,pos.y,pos.z,pos.y<.08f?speed:0));
             lens.damage=hit;
         }
+        static bool HideTraveller(float distance, bool previouslyHidden)
+        {
+            // The cape extends behind the shoulders. Do not wait for the camera to enter it.
+            return distance < (previouslyHidden ? 2.35f : 2.18f);
+        }
         void CameraTick(float dt)
         {
             var flat=Quaternion.Euler(0,yaw,0);
@@ -153,15 +160,18 @@ namespace StarGate.Vault
             Vector3 neck=pos+Vector3.up*Mathf.Lerp(1.36f,2.43f,fraction);
             Vector3 shoulder=flat*Vector3.right*Mathf.Lerp(.9f,1.48f,fraction);
             const int solids=(1<<9)|(1<<8);
-            if(Physics.SphereCast(neck,.19f,shoulder.normalized,out var wall,shoulder.magnitude,solids))
+            if(Physics.SphereCast(neck,.22f,shoulder.normalized,out var wall,shoulder.magnitude,solids))
                 shoulder=shoulder.normalized*Mathf.Max(0,wall.distance-.16f);
             Vector3 pivot=neck+shoulder;
             Vector3 back=aim*Vector3.back;
             float limit=zoom;
-            if(Physics.SphereCast(pivot,.21f,back,out var h,zoom,solids)) limit=Mathf.Max(.4f,h.distance-.09f);
-            if(back.y<0) limit=Mathf.Min(limit,(pivot.y-.24f)/-back.y);
+            if(Physics.SphereCast(pivot,.21f,back,out var h,zoom,solids)) limit=h.distance-.09f;
+            if(back.y<-.0001f) limit=Mathf.Min(limit,(pivot.y-.24f)/-back.y);
+            limit=Mathf.Clamp(limit,.05f,zoom);
             radius=Mathf.Min(limit+.001f<zoom?limit:8,Mathf.Lerp(radius,limit,1-Mathf.Exp(-dt*6)));
-            eye.cullingMask=radius<2.18f?~(1<<10):~0;
+            closeCamera=HideTraveller(radius,closeCamera);
+            const int traveller=1<<10;
+            eye.cullingMask=closeCamera?eye.cullingMask & ~traveller:eye.cullingMask | traveller;
             eye.transform.SetPositionAndRotation(pivot+back*radius,aim);
             eye.fieldOfView=Mathf.Lerp(eye.fieldOfView,Mathf.Lerp(awake&&!won?56:51,38.48f,fraction)+(dash>0?6:0),1-Mathf.Exp(-dt*7));
         }

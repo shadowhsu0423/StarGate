@@ -1,5 +1,13 @@
 # 交接紀錄 ｜ 2026-12-20 台灣
 
+## C025 ｜ 2026-12-26 狂怒光束、重領保護與換裝比較
+
+基準 14f30e1。獨立試玩 outputs/EchoVault-C025。參考 Gemini G454、G486、G518 的距離、預告、鎖定與掩體條件，改成單次判傷。換裝再戰時距離 3.15–8 公尺可啟動，追蹤 0.75 秒，鎖定 0.40 秒再發射，光束尾焰不重複扣血。第一戰不變。沿用 G607、G639 的預覽不改狀態原則，顯示移速、閃避冷卻縮減百分點差及護盾得失，尚無背包。Muse SG2-01241 的 guard_teeth 經 Blender 確認 192 面、無微小面，以 tools/shard.cjs --teeth 對應選項取出，用於蓄力旋轉。沿用自製材質。
+
+商務分支 2f81204。B001–004 在 Windows C# 5 /checked+ /warnaserror+ 測試通過。B003 使用 Defeated 和 PickUp，沿用 Unity 命中計數。B002、B004 的攻速和暴擊規則保留隔離。B005–020 共 16 卡已發到原商務對話，細節見該分支 business/Batch02.md，待回收。Gemini G659 以後依看板為準。
+
+可見視窗 -vaultCheck -screen-width 1280 -screen-height 720 通過，test-123824.log。驗證光束命中一次、側移、閃避、掩體、重複拾取、裝備切換及原 30／60／120 Hz 回歸。光束測試使用固定場景與合成輸入，未經真人平衡測試。包 SHA256 E765ED06AF74B95ADC2E50A84AC1B1365D0BF7F736951C24974452DA2D5D28C2。舊版可從 backup/develop-before-C025 另開工作樹。
+
 ## C024 ｜ 2026-12-26 碎晶裝備與再戰
 
 本機 outputs/EchoVault-C024/Windows/EchoVault.exe。最終驗收 test-123212.log 通過。使用可見視窗 -vaultCheck -screen-fullscreen 0 -screen-width 1280 -screen-height 720，檢視 Screens/Reward.png 的數值和 F、R 選項。隱藏視窗 DX11、DX12 都會使 HUD 截圖全黑而被判失敗。內建 screencapture 模組只用於驗收。封裝 SHA256 為 7839062611AD8BD0BC5237AF1075893423E93EA8654CD1DB6A8FB41BDC5E6B22。原版可從 backup/develop-before-C024 另開工作樹。

@@ -1,0 +1,21 @@
+{
+  "id": "C025",
+  "provider": "codex",
+  "goal": "新增狂怒守衛光束和換裝差異提示，防止重領。",
+  "files": [
+    "Unity/Assets/Vault/",
+    "tools/crew.cjs",
+    "tools/shard.cjs",
+    "docs/STATUS.md"
+  ],
+  "depends": [
+    "C024"
+  ],
+  "context": "G454 G486 G518 G607 G639，Muse SG2-01241，商務 B003。",
+  "constraints": "原第一戰和七擊不變，不動永久存檔，不收費。",
+  "expected": "Windows 內測、光束實機圖及領取回歸。",
+  "acceptance": [
+    "單次命中、橫移、閃避及障礙物驗證。",
+    "保留原試玩及重播測試。"
+  ]
+}

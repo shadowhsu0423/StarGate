@@ -70,6 +70,7 @@ namespace StarGate.Vault
             ember=Tint(1,.12f,.014f,3);
             flash=Tint(.07f,.83f,1,4);
             CreateSeals();
+            CreateBeam();
             var gold=Tint(.79f,.35f,.084f);
             var steel=Tint(.19f,.23f,.36f);
             Piece(guard,Vector3.zero,new Vector3(1.09f,1.63f,.84f),shell,0,true);
@@ -108,6 +109,8 @@ namespace StarGate.Vault
         void ResetEnemy()
         {
             ResetSeals();
+            CancelBeam();
+            beamRest=0;
             sparkTime=0;
             burst.enabled=false;
             awake=won=claimed=false;
@@ -143,6 +146,7 @@ namespace StarGate.Vault
             if(health==0)
             {
                 won=true;charge=0;
+                CancelBeam();
                 RollDrop();
                 guard.gameObject.SetActive(false);
                 prize.gameObject.SetActive(true);
@@ -178,7 +182,7 @@ namespace StarGate.Vault
                 prize.rotation=Quaternion.Euler(0,t*110,0);
                 prize.localScale=Vector3.one*Mathf.SmoothStep(.15f,1,Mathf.Clamp01(dropAge*4));
                 if(!claimed && dropAge>=.72f && life>0 && dist<1.31f &&
-                    Mathf.Abs(pos.y-Ground(enemyPos))<1.5f && ClearStrike(enemyPos))
+                    Mathf.Abs(pos.y-Ground(enemyPos))<1.5f && ClearStrike(enemyPos) && CollectOnce())
                 {
                     claimed=true;
                     revealTime=1.7f;
@@ -189,7 +193,8 @@ namespace StarGate.Vault
                 Shader.SetGlobalVector("_Keeper",Vector4.zero);
                 return;
             }
-            if(life>0 && stun<=0 && stateTime>.76f)
+            bool casting=UpdateBeam(dt,to,dist);
+            if(!casting && life>0 && stun<=0 && stateTime>.76f)
             {
                 if(charge>0)
                 {
@@ -198,8 +203,7 @@ namespace StarGate.Vault
                     {
                         if(dist<Impact && dash<=0 && pos.y-Ground(pos)<.66f && ClearStrike(enemyPos))
                         {
-                            if(shield>0){shield--;Play(2,.46f);}
-                            else {life--;hit=1;Play(4,.64f);}
+                            Hurt();
                         }
                         Play(3,.6f);
                         charge=0;stun=challenge>0?.84f:1.1f;
@@ -215,7 +219,7 @@ namespace StarGate.Vault
             float rise=Mathf.SmoothStep(-2,0,Mathf.Clamp01(stateTime*1.5f));
             float ground=Ground(enemyPos);
             guard.position=enemyPos+Vector3.up*(ground+1.52f+rise+.1f*Mathf.Sin(t*3)-.15f*charge- .29f*Mathf.Max(0,stun));
-            guard.rotation=Quaternion.Euler(0,Angle(to),0);
+            guard.rotation=Quaternion.Euler(0,Angle(casting?beamDir:to),0);
             OpenShell(dt);
             for(int i=0;i<2;i++) fists[i].localPosition=new Vector3((i==0?-1:1)*(.86f-charge*.33f),.06f+charge*.98f-Mathf.Clamp01(stun)*.49f,.14f+charge*.45f);
             shell.SetVector("_Tint",enemyFlash>.052f?new Vector4(.14f,.33f,.49f,.52f):new Vector4(.073f,.089f,.16f,0));

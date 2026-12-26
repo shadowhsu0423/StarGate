@@ -17,6 +17,9 @@ namespace StarGate.Vault
         int challenge,shield;
         float haste,recovery;
         uint seed;
+        readonly DropReceipt<RollResult> receipt=new DropReceipt<RollResult>();
+        long round;
+        bool CollectOnce() => receipt.PickUp(round,"echo",true)==DropStep.Collected;
         void CreateReliquary()
         {
             seed=autoTest?177u:unchecked((uint)System.Environment.TickCount);
@@ -28,6 +31,7 @@ namespace StarGate.Vault
         {
             stand.gameObject.SetActive(false);
             pending=null;
+            receipt.Begin(++round,"echo",GenerateLoot);
             dropLabel=null;
             haste=recovery=0;
             shield=0;
@@ -48,15 +52,19 @@ namespace StarGate.Vault
         }
         void RollDrop()
         {
-            if(pending!=null)return;
+            if(receipt.Defeated(round,"echo")!=DropStep.Spawned)return;
+            pending=receipt.Snapshot;
+            dropLabel=pending!=null && pending.Ok?Describe(pending):"普通碎晶  ·  無加成";
+        }
+        RollResult GenerateLoot()
+        {
             // The first victory always offers two distinct bonuses. Retry keeps the seed.
             var tier=challenge>0 && seed%4==0?CrystalQuality.Epic:CrystalQuality.Rare;
-            pending=CrystalRoll.Roll(seed,"echo",tier,1,Pool);
-            dropLabel=Describe(pending);
+            return CrystalRoll.Roll(seed,"echo",tier,1,Pool);
         }
         void EquipAndReturn()
         {
-            if(!activated || pending==null || !pending.Ok)return;
+            if(!activated || !receipt.Collected || pending==null || !pending.Ok)return;
             equipped=pending;
             gearLabel=dropLabel;
             challenge++;
@@ -71,6 +79,23 @@ namespace StarGate.Vault
             offering.localPosition=Vector3.up*(1.76f+.09f*Mathf.Sin(3*t));
             offering.localRotation=Quaternion.Euler(0,t*84,0);
         }
+        static int Bonus(RollResult item,string key)
+        {
+            foreach(var a in item.Affixes)if(a.Id==key)return a.Value;
+            return 0;
+        }
+        string Comparison()
+        {
+            var changes="";
+            foreach(string key in new[]{"stride","dash","ward"})
+            {
+                int diff=Bonus(pending,key)-Bonus(equipped,key);
+                if(diff==0)continue;
+                changes+="    "+(key=="ward"?(diff>0?"獲得護盾":"失去護盾"):
+                    (key=="stride"?"移速":"冷卻縮減")+(diff>0?" +":" ")+diff+"%");
+            }
+            return changes==""?"與目前裝備相同":"換裝後"+changes;
+        }
         void LootHud(Color sand)
         {
             if(won && pending!=null)
@@ -78,7 +103,7 @@ namespace StarGate.Vault
                 Box(380,29,840,activated && equipped!=null?128:91,new Color(.016f,.025f,.065f,.88f));
                 Text(activated?"祭壇  /  新碎晶":claimed?"已拾取  /  回聲碎晶":"掉落  /  回聲碎晶",31,18,sand);
                 Text(dropLabel,68,22,new Color(.36f,1,.93f));
-                if(activated && equipped!=null)Text("目前裝備   "+gearLabel,105,17,Color.white);
+                if(activated && equipped!=null)Text(Comparison(),105,17,Color.white);
             }
             else if(equipped!=null)
                 Text("已裝備   "+(shield>0?gearLabel:gearLabel.Replace("抵擋一次傷害","護盾已消耗")),

@@ -5,6 +5,7 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 const file = fs.readFileSync(process.argv[2]);
 const spec={
+ '--teeth':['guard_teeth','EchoCrown',192,-.062,'e57e5a0ef7663837d81bbb7cf0ac0908092f5f3a270ffb9aca434511a859e163'],
  '--stand':['pedestal_pivot','EchoStand',364,0,'63853f842ed2fee277a3ba111a4fe3dcbfbf06c31ae25575748d4fc5ce3ee251'],
  '--plate':['plate_pivot','EchoSeal',456,.32,'78534cceea88329b9f9c84b2dbe9c776c09364b0341609bd00cc32d7c930b9f9'],
  '--shard':['treasure_pivot','EchoShard',136,.32,'63853f842ed2fee277a3ba111a4fe3dcbfbf06c31ae25575748d4fc5ce3ee251'],

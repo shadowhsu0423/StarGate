@@ -23,6 +23,7 @@ namespace StarGate.Vault
             CreateReliquary();
             SoundBank();
             ResetRun();
+            NewValley();
             Lock(true);
             if(autoTest) StartCoroutine(Probe());
         }
@@ -36,6 +37,7 @@ namespace StarGate.Vault
         {
             // Only a finished trip earns a fresh roll, whether kept or exchanged.
             if(activated && pending!=null)seed=unchecked(seed*1664525u+1013904223u);
+            outside=false;
             ResetDrop();
             pos=start; heading=22.9183f; yaw=0; pitch=-3.405f;
             radius=zoom=7.73f; follow=battle=0; eye.fieldOfView=38.48f;
@@ -68,21 +70,26 @@ namespace StarGate.Vault
             if(paused)
             {
                 if(Input.GetKeyDown(KeyCode.Q)) Application.Quit();
-                if(Input.GetKeyDown(KeyCode.R)) { paused=false; ResetRun(); Lock(true); }
+                if(Input.GetKeyDown(KeyCode.R)) { paused=false; ResetRun(); NewValley(); Lock(true); }
                 return;
             }
             if(Input.GetKeyDown(KeyCode.Q)) Drink();
             if(Input.GetKeyDown(KeyCode.F1)) hidden=!hidden;
-            if(life>0 && !awake && !hunting)
+            if(!outside && life>0 && !awake && !hunting)
             {
                 if(Input.GetKeyDown(KeyCode.Alpha1) && !exploring) BeginHunt();
                 if(Input.GetKeyDown(KeyCode.Alpha2) && !huntDone) BeginPaths();
                 if(Input.GetKeyDown(KeyCode.Alpha3) && (!exploring || solved)) {exploring=false;chosenBoss=true;HidePaths();}
             }
-            if(Input.GetKeyDown(KeyCode.E)){if(exploring && !solved)TurnMirror();else MakeWard();}
+            if(!outside && Input.GetKeyDown(KeyCode.E)){if(exploring && !solved)TurnMirror();else MakeWard();}
             if(Input.GetKeyDown(KeyCode.F3)) stats=!stats;
             if(Input.GetKeyDown(KeyCode.F) && activated) { EquipAndReturn(); return; }
-            if(Input.GetKeyDown(KeyCode.R)) { ResetRun(); return; }
+            if(Input.GetKeyDown(KeyCode.R)) { ResetRun();NewValley();return; }
+            if(Input.GetKeyDown(KeyCode.V) && !awake && !exploring && !hunting)
+            {
+                if(outside)EnterCave();else EnterValley();
+                return;
+            }
             float dt=Mathf.Min(.05f,Time.deltaTime);
             yaw+=Input.GetAxisRaw("Mouse X")*2.1f;
             float look=Input.GetAxisRaw("Mouse Y");
@@ -94,6 +101,11 @@ namespace StarGate.Vault
                 first=false;
             }
             var stick=new Vector2(Input.GetAxisRaw("Horizontal"),Input.GetAxisRaw("Vertical"));
+            if(outside)
+            {
+                FieldStep(dt,stick,Input.GetMouseButton(0),Input.GetMouseButtonDown(1),Input.GetKeyDown(KeyCode.Space),Input.GetKeyDown(KeyCode.E));
+                return;
+            }
             Step(dt,stick,Input.GetMouseButton(0),Input.GetKeyDown(KeyCode.LeftShift)||Input.GetMouseButtonDown(1),Input.GetKeyDown(KeyCode.Space));
         }
         void Step(float dt,Vector2 move,bool strike,bool evade,bool jump)

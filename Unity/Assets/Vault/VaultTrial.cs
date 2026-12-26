@@ -63,6 +63,7 @@ namespace StarGate.Vault
             }
             if(stats) Text(Mathf.RoundToInt(fps)+" FPS     "+Screen.width+" × "+Screen.height,755,16,Color.white);
             if(hidden) return;
+            if(outside){ValleyHud(sand);return;}
             LootHud(sand);
             ForgeHud(sand);
             if(hunting){HuntHud(sand);return;}
@@ -77,7 +78,7 @@ namespace StarGate.Vault
             {
                 Box(350,798,900,78,new Color(.01f,.03f,.06f,.9f));
                 Text("左路   1  雙影連戰           中路   3  守衛           右路   2  折光謎窟",794,23,sand);
-                Text("WASD  走進路線，或按數字選擇",831,17,Color.white);
+                Text("WASD  走進路線，或按數字選擇    ·    V  溪谷",831,17,Color.white);
                 return;
             }
             if(awake && !won)
@@ -171,7 +172,18 @@ namespace StarGate.Vault
             yield return null;
             yield return null;
             yield return new WaitForEndOfFrame();
-            bool checks=CheckChanges(output);
+            eye.targetTexture=null;eye.enabled=true;hidden=false;
+            for(int f=0;f<5;f++)yield return null;
+            yield return new WaitForEndOfFrame();
+            SaveField("Valley");
+            bool checks=CheckField();
+            yield return null;
+            yield return new WaitForEndOfFrame();
+            SaveField("Bridge");
+            checks &= CrossField();
+            hidden=true;eye.enabled=false;eye.targetTexture=output;
+            ResetRun();
+            checks &= CheckChanges(output);
             checks &= CheckForge();
             checks &= CheckHunt();
             checks &= PathCheck();
@@ -364,7 +376,7 @@ namespace StarGate.Vault
             ResetRun();
             pass &= !awake && life==5;
             pass &= !activated && opening==0 && pulse==0 && !chips.gameObject.activeSelf && !rings.gameObject.activeSelf;
-            Debug.Log("C027 test "+(pass?"PASS":"FAIL"));
+            Debug.Log("C028 test "+(pass?"PASS":"FAIL"));
             Application.Quit(pass?0:1);
         }
         bool Shot(string name)

@@ -27,6 +27,8 @@ public static class VaultBuild
         game.echoRings=AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Vault/EchoRings.bytes");
         game.echoChips=AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Vault/EchoChips.bytes");
         if (!game.echoCore || !game.echoRings || !game.echoChips) throw new System.Exception("Missing guard meshes");
+        game.wild=Shader.Find("StarGate/Wild");
+        if(!game.wild || ShaderUtil.ShaderHasError(game.wild))throw new System.Exception("Wild shader");
         game.surface=Shader.Find("StarGate/VaultSurface");
         game.prism=Shader.Find("StarGate/Prism");
         game.impactShader=Shader.Find("slashfx/Flipbook");

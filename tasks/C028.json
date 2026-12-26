@@ -1,0 +1,20 @@
+{
+  "id": "C028",
+  "provider": "codex",
+  "goal": "溪谷起點、木料、橋樑、星門連通原暗室",
+  "files": [
+    "Unity/Assets/Vault/",
+    "tools/crew.cjs",
+    "docs/STATUS.md"
+  ],
+  "depends": [
+    "C027"
+  ],
+  "context": "沿用 B017、C027 背包與角色",
+  "constraints": "固定橋位，保留舊路線，不觸碰玩家存檔",
+  "expected": "Windows 版與溪谷截圖",
+  "acceptance": [
+    "橋樑逐格相鄰，無料和距離過遠不能鋪",
+    "步行過河，材料跨區可製作，三路回歸"
+  ]
+}

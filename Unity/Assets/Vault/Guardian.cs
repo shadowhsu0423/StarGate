@@ -132,6 +132,7 @@ namespace StarGate.Vault
                 Vector3.Dot(to.normalized,Quaternion.Euler(0,yaw,0)*Vector3.forward)>.25f && ClearStrike(enemyPos);
             heading=reach?Angle(to):yaw;
             Play(0,.28f);
+            if(hunting){StrikeScout();return;}
             if(!reach) return;
             TriggerBurst(to.normalized);
             health--;cuts++;enemyFlash=.17f;
@@ -163,8 +164,8 @@ namespace StarGate.Vault
                 guard.gameObject.SetActive(true);
                 Play(6,.41f);
             }
-            if(!awake) return;
             TickChips(dt);
+            if(!awake) return;
             stateTime+=dt;
             enemyFlash=Mathf.Max(0,enemyFlash-dt);
             stun-=dt;

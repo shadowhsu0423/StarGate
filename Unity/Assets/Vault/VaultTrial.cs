@@ -53,6 +53,7 @@ namespace StarGate.Vault
                 label=new GUIStyle(GUI.skin.label){alignment=TextAnchor.MiddleCenter,font=Font.CreateDynamicFontFromOSFont(new[]{"Microsoft JhengHei","Microsoft YaHei"},22)};
             GUI.matrix=Matrix4x4.TRS(new Vector3(Screen.width*.5f-Screen.height*8/9f,0,0),Quaternion.identity,Vector3.one*Screen.height/900f);
             Color sand=new Color(1,.82f,.5f);
+            if(bagOpen){BagPanel(sand);return;}
             if(paused || life==0)
             {
                 Box(-800,0,3200,900,new Color(.014f,.025f,.07f,.73f));
@@ -64,6 +65,21 @@ namespace StarGate.Vault
             if(hidden) return;
             LootHud(sand);
             ForgeHud(sand);
+            if(hunting){HuntHud(sand);return;}
+            if(exploring){PathHud(sand);return;}
+            if(huntDone && !chosenBoss)
+            {
+                Text("雙影已擊敗   ·   共獲得 4 顆晶礦",38,25,sand);
+                Text("B  整理行囊    ·    3  挑戰守衛    ·    R  回到入口",815,22,Color.white);
+                return;
+            }
+            if(!awake && !huntDone && !chosenBoss)
+            {
+                Box(350,798,900,78,new Color(.01f,.03f,.06f,.9f));
+                Text("左路   1  雙影連戰           中路   3  守衛           右路   2  折光謎窟",794,23,sand);
+                Text("WASD  走進路線，或按數字選擇",831,17,Color.white);
+                return;
+            }
             if(awake && !won)
             {
                 Text(challenge>0?"裂 隙 守 衛   ·   狂怒":"裂 隙 守 衛",27,19,sand);
@@ -71,9 +87,9 @@ namespace StarGate.Vault
                 Box(645,76,310f*health/7f,5,new Color(1,.44f,.16f));
                 for(int i=0;i<5;i++) Box(713+36*i,812,30,6,i<life?new Color(.26f,1,.91f):Color.gray);
             }
-            if(t<7 || awake)
+            if(t<7 || awake || !huntDone)
             {
-                string line=!awake?"WASD  移動     ·     滑鼠  環視     ·     滾輪  遠近     ·     F1  隱藏提示":
+                string line=!awake?"向前挑戰守衛    ·    B 製作    ·    F1 隱藏提示":
                     !won?(beamTime>0?"光束鎖定   ·   按 A 或 D 往側邊躲，或按右鍵閃避":charge>0?"落拳前按空白鍵跳起，或按右鍵閃避":"面向守衛，靠近後按住左鍵揮槍     ·     右鍵閃避"):
                     !claimed?"靠近藍色碎晶拾取":!activated?"沿石階登上祭壇":"F  裝上新碎晶，挑戰狂怒守衛     ·     R  保留原裝備重來";
                 Text(line,835,20,charge>0?sand:Color.white);
@@ -157,6 +173,31 @@ namespace StarGate.Vault
             yield return new WaitForEndOfFrame();
             bool checks=CheckChanges(output);
             checks &= CheckForge();
+            checks &= CheckHunt();
+            checks &= PathCheck();
+            eye.targetTexture=null;eye.enabled=true;hidden=false;
+            BeginHunt();
+            for(int i=0;i<48;i++)Step(.02f,Vector2.zero,false,false,false);
+            foreach(string screen in new[]{"Hunters","Pack","Mirrors"})
+            {
+                if(screen=="Mirrors")
+                {
+                    ResetRun();BeginPaths();
+                    for(int j=0;j<60;j++)Step(.02f,new Vector2(.52f,.8f),false,false,false);
+                }
+                if(screen=="Pack")
+                {
+                    pack.Add(rock.Ore,4);CreateItem(fang,bladePlan);bagOpen=true;
+                }
+                yield return null;
+                yield return null;
+                yield return new WaitForEndOfFrame();
+                var snap=ScreenCapture.CaptureScreenshotAsTexture();
+                File.WriteAllBytes(Path.Combine(Application.dataPath,"..",screen+".png"),snap.EncodeToPNG());
+                Destroy(snap);
+            }
+            eye.enabled=false;eye.targetTexture=output;hidden=true;
+            ResetRun();
             for(int i=0;i<60;i++) Step(1f/60,Vector2.zero,false,false,false);
             for(int i=0;i<36;i++) Step(1f/60,Vector2.zero,true,false,false);
             eye.targetTexture=null;
@@ -323,7 +364,7 @@ namespace StarGate.Vault
             ResetRun();
             pass &= !awake && life==5;
             pass &= !activated && opening==0 && pulse==0 && !chips.gameObject.activeSelf && !rings.gameObject.activeSelf;
-            Debug.Log("C026 test "+(pass?"PASS":"FAIL"));
+            Debug.Log("C027 test "+(pass?"PASS":"FAIL"));
             Application.Quit(pass?0:1);
         }
         bool Shot(string name)

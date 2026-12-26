@@ -18,6 +18,8 @@ public static class VaultBuild
         if(!game.echoCrown)throw new System.Exception("Missing EchoCrown.bytes");
         game.echoStand=AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Vault/EchoStand.bytes");
         if (!game.echoStand) throw new System.Exception("Missing EchoStand.bytes");
+        game.echoWisp=AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Vault/EchoWisp.bytes");
+        if(!game.echoWisp) throw new System.Exception("Missing EchoWisp.bytes");
         game.echoOre=AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Vault/EchoOre.bytes");
         if(!game.echoOre) throw new System.Exception("Missing EchoOre.bytes");
         if (!game.echoSeal) throw new System.Exception("Missing EchoSeal.bytes");

@@ -31,9 +31,15 @@ namespace StarGate.Vault
                 }
             }
             var catalog=new Catalog();
-            pack=new Bag(catalog,2);
+            pack=new Bag(catalog,8);
+            gear=new Equipment(pack);
+            bagOpen=false; dismantle=null; ResetHunt();
             var ore=catalog.Define("echo_ore",4);
-            ward=catalog.Define("ward",1);
+            ward=catalog.Define("ward",1,1,"ring");
+            fang=catalog.Define("fang",1,0,"ring");
+            tonic=catalog.Define("tonic",4);
+            bladePlan=Recipe.Create(new[]{new Amount(ore,2)},new Amount(fang,1));
+            healPlan=Recipe.Create(new[]{new Amount(ore,1)},new Amount(tonic,1));
             rock=new Deposit(seed,1,ore,2,2,"crystal");
             charm=Recipe.Create(new[]{new Amount(ore,2)},new Amount(ward,1));
             vein.gameObject.SetActive(true);
@@ -46,14 +52,14 @@ namespace StarGate.Vault
         bool NearOre()
         {
             var d=Flat(orePoint-pos);
-            return !rock.Empty && !awake && life>0 && dash<=0 && !airborne &&
+            return !rock.Empty && !hunting && !awake && life>0 && dash<=0 && !airborne &&
                 d.sqrMagnitude<5.76f && Vector3.Dot(d.normalized,Quaternion.Euler(0,yaw,0)*Vector3.forward)>.5f &&
                 ClearStrike(orePoint);
         }
 
         bool MakeWard()
         {
-            if(awake || life<=0 || !Workbench.Craft(pack,charm)) return false;
+            if(awake || hunting || life<=0 || !CreateItem(ward,charm)) return false;
             Play(6,.42f);
             return true;
         }
@@ -67,7 +73,7 @@ namespace StarGate.Vault
                 remainder=0;
                 mining.Cancel();
                 vein.localScale=Vector3.one;
-                return holdingOre && !awake;
+                return holdingOre && !awake && !hunting;
             }
             holdingOre=true;
             remainder+=dt*1000;
@@ -95,10 +101,11 @@ namespace StarGate.Vault
 
         void ForgeHud(Color sand)
         {
-            if(won) return;
+            Text("B  背包與製作    ·    Q  喝藥 × "+pack.Count(tonic)+(Worn==fang?"    ·    迅牙已裝備":""),610,18,Color.white);
+            if(won || hunting || exploring || huntDone) return;
             string tip=breakNotice>0?"護符碎裂   ·   已擋下一擊":
-                pack.Count(ward)>0?"護符已裝備   ·   可擋一次傷害":
-                awake?null:rock.Empty?"背包  晶礦 × 2     ·     按 E 製作護符，抵擋一次傷害":
+                Worn==ward?"護符已裝備   ·   可擋一次傷害":
+                awake || hunting || Worn==fang?null:rock.Empty && pack.Count(rock.Ore)==2 && pack.Count(ward)==0?"背包  晶礦 × 2     ·     按 E 製作護符，抵擋一次傷害":
                 NearOre()?"按住左鍵採集晶礦     ·     也可直接向前挑戰守衛":null;
             if(tip==null)return;
             Box(485,685,630,53,new Color(.015f,.025f,.06f,.85f));
@@ -122,8 +129,8 @@ namespace StarGate.Vault
                 Step(dt,Vector2.zero,false,false,false);
                 ok &= mining.Progress==0;
                 for(int i=0;i<rate*2;i++) Step(dt,Vector2.zero,true,false,false);
-                ok &= rock.Empty && pack.Count(rock.Ore)==2 && !rock.Collect(pack);
-                ok &= MakeWard() && !MakeWard() && pack.Count(rock.Ore)==0;
+                ok &= rock.Empty && pack.Count(rock.Ore)==2 && pack.Count(ward)==0 && !rock.Collect(pack);
+                ok &= MakeWard() && Worn==ward && !MakeWard() && pack.Count(rock.Ore)==0;
                 Hurt();
                 ok &= life==5 && pack.Count(ward)==0;
                 Hurt();

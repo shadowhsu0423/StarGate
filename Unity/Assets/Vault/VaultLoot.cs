@@ -107,7 +107,7 @@ namespace StarGate.Vault
             }
             else if(equipped!=null)
                 Text("已裝備   "+(shield>0?gearLabel:gearLabel.Replace("抵擋一次傷害","護盾已消耗")),
-                    awake?92:35,18,sand);
+                    awake || hunting || exploring?92:35,18,sand);
             if(awake && !won && cooldown>0)
                 Box(713,823,174*Mathf.Clamp01(1-cooldown/(.82f*(1-recovery))),3,sand);
         }

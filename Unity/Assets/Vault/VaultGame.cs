@@ -44,17 +44,23 @@ namespace StarGate.Vault
             life=5; cuts=0; first=true; airborne=false;
             ResetEnemy();
             ResetForge();
+            ResetPaths();
             Pose(0);
             CameraTick(0);
         }
         void OnApplicationFocus(bool active)
         {
             if(autoTest || active || !eye) return;
-            paused=true;Lock(false);
+            bagOpen=false;paused=true;Lock(false);
         }
         void Update()
         {
             if(autoTest) return;
+            if(!paused && life>0 && (Input.GetKeyDown(KeyCode.B) || (bagOpen && Input.GetKeyDown(KeyCode.Escape))))
+            {
+                bagOpen=!bagOpen;dismantle=null;Lock(!bagOpen);return;
+            }
+            if(bagOpen)return;
             if(Input.GetKeyDown(KeyCode.Escape) || (paused && Input.GetMouseButtonDown(0)))
             {
                 paused=!paused; Lock(!paused); return;
@@ -65,8 +71,15 @@ namespace StarGate.Vault
                 if(Input.GetKeyDown(KeyCode.R)) { paused=false; ResetRun(); Lock(true); }
                 return;
             }
+            if(Input.GetKeyDown(KeyCode.Q)) Drink();
             if(Input.GetKeyDown(KeyCode.F1)) hidden=!hidden;
-            if(Input.GetKeyDown(KeyCode.E)) MakeWard();
+            if(life>0 && !awake && !hunting)
+            {
+                if(Input.GetKeyDown(KeyCode.Alpha1) && !exploring) BeginHunt();
+                if(Input.GetKeyDown(KeyCode.Alpha2) && !huntDone) BeginPaths();
+                if(Input.GetKeyDown(KeyCode.Alpha3) && (!exploring || solved)) {exploring=false;chosenBoss=true;HidePaths();}
+            }
+            if(Input.GetKeyDown(KeyCode.E)){if(exploring && !solved)TurnMirror();else MakeWard();}
             if(Input.GetKeyDown(KeyCode.F3)) stats=!stats;
             if(Input.GetKeyDown(KeyCode.F) && activated) { EquipAndReturn(); return; }
             if(Input.GetKeyDown(KeyCode.R)) { ResetRun(); return; }
@@ -89,7 +102,7 @@ namespace StarGate.Vault
             clock+=Time.unscaledDeltaTime;frames++;
             if(clock>.65f) { fps=frames/clock;clock=0;frames=0; }
             hit=Mathf.Max(0,hit-dt*2.25f);
-            attack=Mathf.Max(0,attack-dt);
+            attack=Mathf.Max(0,attack-dt*(Worn==fang?1.35f:1));
             cooldown-=dt;
             dash=Mathf.Max(0,dash-dt);
             var dir=Quaternion.Euler(0,yaw,0)*Vector3.ClampMagnitude(new Vector3(move.x,0,move.y),1);
@@ -133,7 +146,16 @@ namespace StarGate.Vault
             speed=Mathf.MoveTowards(speed,Mathf.Clamp01(Flat(pos-old).magnitude/(dt*4+.001f)),dt*9);
             float phase=stride; stride+=speed*dt*11;
             if(!airborne && (int)(phase/Mathf.PI)!=(int)(stride/Mathf.PI)) Play(pos.y<.01f?3:4,.12f);
-            Enemy(dt);
+            if(!chosenBoss && !huntDone && !hunting && !exploring && !awake && pos.z>-4.16f)
+            {
+                if(pos.x<-.95f)BeginHunt();
+                else if(pos.x>.92f)BeginPaths();
+                else chosenBoss=true;
+            }
+            if(hunting) HuntTick(dt);
+            else if(exploring)PathTick();
+            else if(huntDone && !chosenBoss){TickChips(dt);arc.gameObject.SetActive(false);}
+            else Enemy(dt);
             TickSeals(dt);
             TickReliquary();
             Pose(dt);

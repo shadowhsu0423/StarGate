@@ -1,0 +1,21 @@
+{
+  "id": "C027",
+  "provider": "codex",
+  "goal": "行囊製作換裝和三條可選路線",
+  "files": [
+    "Unity/Assets/Vault/",
+    "tools/crew.cjs",
+    "tools/shard.cjs",
+    "docs/STATUS.md"
+  ],
+  "depends": [
+    "C026"
+  ],
+  "context": "G609 G625 G657、Muse pickup_marker、B010–013、B037–038、B040",
+  "constraints": "單人、原守衛仍可選、無額外費用",
+  "expected": "Windows 試玩與行囊、雙影和鏡柱截圖",
+  "acceptance": [
+    "防重分解、換裝與藥水、雙影打斷",
+    "三條路線與原守衛回歸"
+  ]
+}

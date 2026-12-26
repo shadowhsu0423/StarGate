@@ -14,6 +14,8 @@ public static class VaultBuild
         game.echoShard=AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Vault/EchoShard.bytes");
         if (!game.echoShard) throw new System.Exception("Missing EchoShard.bytes");
         game.echoSeal=AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Vault/EchoSeal.bytes");
+        game.echoStand=AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Vault/EchoStand.bytes");
+        if (!game.echoStand) throw new System.Exception("Missing EchoStand.bytes");
         if (!game.echoSeal) throw new System.Exception("Missing EchoSeal.bytes");
         game.echoCore=AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Vault/EchoCore.bytes");
         game.echoRings=AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Vault/EchoRings.bytes");

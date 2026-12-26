@@ -30,7 +30,7 @@ async function run(){
  try{
  while(true){
   state();
-  console.log('\n1   看 Gemini 工作看板與回覆\n2   暫停 Gemini，保留進行中的交件\n3   續派 Gemini 清單\n4   複製 Muse 續作指令並開啟網站\n5   複製商業帳號續作指令並開啟本機收件資料夾\n6   開啟圓桌，自訂問題或新任務\n7   啟動回聲暗室 C023\n0   關閉工作台，背景工作照常進行');
+  console.log('\n1   看 Gemini 工作看板與回覆\n2   暫停 Gemini，保留進行中的交件\n3   續派 Gemini 清單\n4   複製 Muse 續作指令並開啟網站\n5   複製商業帳號續作指令並開啟本機收件資料夾\n6   開啟圓桌，自訂問題或新任務\n7   啟動回聲暗室 C024\n0   關閉工作台，背景工作照常進行');
   const op=(await ui.question('選擇數字 > ')).trim();
   if(op==='0')break;
   try{
@@ -63,7 +63,7 @@ async function run(){
     console.log('已複製接續指令。請在已登入商業帳號的原頁貼上，不要重派進行中的卡。\n'+url);
     open(business);
    }else if(op==='6')open(p.join(home,'StudioChat/Open.cmd'));
-   else if(op==='7')open(p.join(home,'outputs/EchoVault-C023/Windows/EchoVault.exe'));
+   else if(op==='7')open(p.join(home,'outputs/EchoVault-C024/Windows/EchoVault.exe'));
   }catch(e){console.log(e.message)}
  }
  }finally{ui.close()}

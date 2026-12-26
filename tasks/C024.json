@@ -1,0 +1,24 @@
+{
+  "id": "C024",
+  "provider": "codex",
+  "goal": "把單場戰鬥接成碎晶、登壇選裝與狂怒再戰。",
+  "depends": [
+    "C023"
+  ],
+  "files": [
+    "Unity/Assets/Vault/",
+    "Unity/Packages/manifest.json",
+    "tests/CrystalRollTests.cs",
+    "tools/shard.cjs",
+    "tools/crew.cjs",
+    "docs/STATUS.md"
+  ],
+  "context": "83ed237。取商業分支 ace2fdc 的 B001、Gemini G307 G355 G536 G568 G600 與 Muse SG2-00071 合格子網格。",
+  "constraints": "單人試玩，單欄位，不寫存檔，不修改原稿，保留七擊和探索。",
+  "expected": "內測版、獎勵畫面和重播測試。",
+  "acceptance": [
+    "不重抽、不重複領取、死亡重試保留裝備。",
+    "驗證護盾、移動、閃避冷卻和狂怒再戰。",
+    "重跑一萬次種子及各自重播和 Unity 自動驗收。"
+  ]
+}

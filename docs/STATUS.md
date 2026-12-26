@@ -1,5 +1,15 @@
 # 交接紀錄 ｜ 2026-12-20 台灣
 
+## C024 ｜ 2026-12-26 碎晶裝備與再戰
+
+本機 outputs/EchoVault-C024/Windows/EchoVault.exe。最終驗收 test-123212.log 通過。使用可見視窗 -vaultCheck -screen-fullscreen 0 -screen-width 1280 -screen-height 720，檢視 Screens/Reward.png 的數值和 F、R 選項。隱藏視窗 DX11、DX12 都會使 HUD 截圖全黑而被判失敗。內建 screencapture 模組只用於驗收。封裝 SHA256 為 7839062611AD8BD0BC5237AF1075893423E93EA8654CD1DB6A8FB41BDC5E6B22。原版可從 backup/develop-before-C024 另開工作樹。
+
+從 C023 的 83ed237 分出。B001 取用 ai/business/B001 的 ace2fdc 兩份 C# 原碼，未合入雲端交接或私人資料。G291、G323、G339、G355 由 B001 審查，這輪採用 G307 的單次抽取、G355 重播、G536／G568／G600 的局內清理和保留已取得裝備原則。沒有套用整份補丁。Muse SG2-00071 新取 pedestal_pivot 的 364 個三角面，保留特製材質和升起動作，未新增碰撞。用 tools/shard.cjs 指定藏寶石龕原 GLB 及 --stand 重建。
+
+守衛第七擊才抽取。拾取並登壇後，F 裝上並進入狂怒再戰，R 保留身上的重來。登壇後重開才推進種子。試驗值為首輪兩條，狂怒可有三條。移速提升 12–22%、閃避冷卻縮短 18–32%、每戰一次護盾。狂怒追擊速度 2.16 提高到 2.62，砸地後硬直 1.1 秒縮到 0.84 秒。維持七擊，無疊加，關閉遊戲不保存。B002–004 的預算、持久化與重播整合仍待後續驗收。這次的屬性數值不代表正式平衡。
+
+使用 Windows csc /langversion:5 /checked+ /warnaserror+ 編譯 Unity/Assets/Vault/CrystalRoll.cs 和 tests/CrystalRollTests.cs，執行通過 10,000 種子與 10,000 重播。node tests/check.cjs 及派工測試通過。C024 Windows 新增護盾吸收、第二次受擊扣血、冷卻、位移、留裝與換裝驗證。測試用固定種子 177，實玩使用啟動時種子。單人內測未經真人驗收。
+
 ## C023 ｜ 2026-12-26 分段破甲、登壇和自助派工
 
 先讀 [C023 審查與接手](C023.md)。Windows 獨立版通過 -vaultCheck，真人待測。G292、G297 部分採納，新增初篩 G532–659，Muse 採用踏板與守衛三件的合格子網格。未通過的整件、詞綴與其他候選保留待審。工作台從 Integration/Crew.cmd 開啟。商業帳號在 Codex-Business 的 B001–004 做打寶模組，主工程師勿重複實作。

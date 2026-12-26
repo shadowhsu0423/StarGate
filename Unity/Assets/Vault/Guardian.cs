@@ -143,6 +143,7 @@ namespace StarGate.Vault
             if(health==0)
             {
                 won=true;charge=0;
+                RollDrop();
                 guard.gameObject.SetActive(false);
                 prize.gameObject.SetActive(true);
                 Play(5,.42f);
@@ -197,17 +198,18 @@ namespace StarGate.Vault
                     {
                         if(dist<Impact && dash<=0 && pos.y-Ground(pos)<.66f && ClearStrike(enemyPos))
                         {
-                            life--;hit=1;Play(4,.64f);
+                            if(shield>0){shield--;Play(2,.46f);}
+                            else {life--;hit=1;Play(4,.64f);}
                         }
                         Play(3,.6f);
-                        charge=0;stun=1.1f;
+                        charge=0;stun=challenge>0?.84f:1.1f;
                     }
                 }
                 else if(dist<1.83f && ClearStrike(enemyPos)) {charge=.001f;Play(6,.33f);}
                 else
                 {
                     var from=enemyPos+Vector3.up*Ground(enemyPos);
-                    enemyPos=Flat(Move(from,to.normalized*Mathf.Min(dist,dt*2.16f)));
+                    enemyPos=Flat(Move(from,to.normalized*Mathf.Min(dist,dt*(challenge>0?2.62f:2.16f))));
                 }
             }
             float rise=Mathf.SmoothStep(-2,0,Mathf.Clamp01(stateTime*1.5f));

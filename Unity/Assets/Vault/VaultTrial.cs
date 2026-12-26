@@ -62,10 +62,10 @@ namespace StarGate.Vault
             }
             if(stats) Text(Mathf.RoundToInt(fps)+" FPS     "+Screen.width+" × "+Screen.height,755,16,Color.white);
             if(hidden) return;
-            if(revealTime>0) Text("已拾取　回聲碎晶",86,23,new Color(.34f,1,.96f,Mathf.Clamp01(revealTime*4)));
+            LootHud(sand);
             if(awake && !won)
             {
-                Text("裂 隙 守 衛",27,19,sand);
+                Text(challenge>0?"裂 隙 守 衛   ·   狂怒":"裂 隙 守 衛",27,19,sand);
                 Box(644,75,312,7,new Color(.04f,.04f,.08f,.87f));
                 Box(645,76,310f*health/7f,5,new Color(1,.44f,.16f));
                 for(int i=0;i<5;i++) Box(713+36*i,812,30,6,i<life?new Color(.26f,1,.91f):Color.gray);
@@ -74,7 +74,7 @@ namespace StarGate.Vault
             {
                 string line=!awake?"WASD  移動     ·     滑鼠  環視     ·     滾輪  遠近     ·     F1  隱藏提示":
                     !won?(charge>0?"落拳前按空白鍵跳起，或按右鍵閃避":"面向守衛，靠近後按住左鍵揮槍     ·     右鍵閃避"):
-                    !claimed?"靠近藍色碎晶拾取":!activated?"沿石階登上祭壇":"暗室已甦醒     ·     R  再次挑戰     ·     F1  隱藏提示";
+                    !claimed?"靠近藍色碎晶拾取":!activated?"沿石階登上祭壇":"F  裝上新碎晶，挑戰狂怒守衛     ·     R  保留原裝備重來";
                 Text(line,835,20,charge>0?sand:Color.white);
             }
         }
@@ -196,6 +196,19 @@ namespace StarGate.Vault
             hidden=true;
             yield return new WaitForEndOfFrame();
             visuals &= Shot("Altar");
+            eye.targetTexture=null;
+            eye.enabled=true;
+            hidden=false;
+            yield return null;
+            yield return new WaitForEndOfFrame();
+            var hud=ScreenCapture.CaptureScreenshotAsTexture();
+            var frame=hud.EncodeToPNG();
+            visuals &= frame.Length>350000;
+            File.WriteAllBytes(Path.Combine(Application.dataPath,"..","Reward.png"),frame);
+            Destroy(hud);
+            hidden=true;
+            eye.enabled=false;
+            eye.targetTexture=output;
             pitch=38;
             CameraTick(.2f);
             visuals &= Shot("Seals");
@@ -208,6 +221,41 @@ namespace StarGate.Vault
             Debug.Log("C023 armour "+cracked+"/"+open+" altar "+activated+" position "+pos);
             bool pass=won && claimed && damaged && activated && cracked && open && cuts==7 && Flat(center-pos).magnitude<2.85f && visuals && checks
                 && seenDrop && seenBurst && impactShader.isSupported && !burst.enabled;
+            var firstDrop=pending;
+            RollDrop();
+            pass &= pending==firstDrop && pending.Ok && pending.Affixes.Count==2 && stand.gameObject.activeInHierarchy;
+            EquipAndReturn();
+            pass &= equipped==firstDrop && pending==null && !activated && !stand.gameObject.activeSelf && challenge==1;
+            pass &= (shield>0?1:0)+(haste>0?1:0)+(recovery>0?1:0)==2;
+            Step(.01f,Vector2.zero,false,true,false);
+            pass &= Mathf.Abs(cooldown-.82f*(1-recovery))<.001f;
+            ResetRun();
+            pass &= equipped==firstDrop && cooldown==0 && !claimed && cuts==0;
+            awake=true;
+            guard.gameObject.SetActive(true);
+            enemyPos=Flat(pos)+Vector3.forward*1.15f;
+            for(int i=0;i<7;i++) Swing();
+            pass &= won && pending!=firstDrop && pending.Affixes.Count==3;
+            claimed=true;activated=true;
+            EquipAndReturn();
+            pass &= shield==1 && haste>0 && recovery>0;
+            awake=true; enemyPos=Flat(pos)+Vector3.forward*1.15f;
+            stateTime=2;charge=.99f;Enemy(.04f);
+            pass &= shield==0 && life==5;
+            stun=0;charge=.99f;Enemy(.04f);
+            pass &= life==4;
+            uint prior=seed;
+            ResetRun();
+            pass &= shield==1 && prior==seed;
+            Step(.05f,Vector2.up,false,false,false);
+            pass &= Flat(pos-start).magnitude>.22f;
+            RollDrop();
+            activated=true;claimed=true;
+            var keep=equipped;
+            ResetRun();
+            pass &= equipped==keep && seed!=prior && pending==null;
+            Debug.Log("C024 loot, gear, shield and rematch "+pass);
+            equipped=null;challenge=0;
             foreach(int rate in new[]{30,60,120})
             {
                 ResetRun();
@@ -228,7 +276,7 @@ namespace StarGate.Vault
             ResetRun();
             pass &= !awake && life==5;
             pass &= !activated && opening==0 && pulse==0 && !chips.gameObject.activeSelf && !rings.gameObject.activeSelf;
-            Debug.Log("C023 test "+(pass?"PASS":"FAIL"));
+            Debug.Log("C024 test "+(pass?"PASS":"FAIL"));
             Application.Quit(pass?0:1);
         }
         bool Shot(string name)

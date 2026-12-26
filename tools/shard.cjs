@@ -5,6 +5,7 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 const file = fs.readFileSync(process.argv[2]);
 const spec={
+ '--stand':['pedestal_pivot','EchoStand',364,0,'63853f842ed2fee277a3ba111a4fe3dcbfbf06c31ae25575748d4fc5ce3ee251'],
  '--plate':['plate_pivot','EchoSeal',456,.32,'78534cceea88329b9f9c84b2dbe9c776c09364b0341609bd00cc32d7c930b9f9'],
  '--shard':['treasure_pivot','EchoShard',136,.32,'63853f842ed2fee277a3ba111a4fe3dcbfbf06c31ae25575748d4fc5ce3ee251'],
  '--core':['core_weakpoint','EchoCore',208,1.02,'214118b487376508022f61faca566f018be5f2b0d9781e207a04ad1078a7e86e'],
@@ -17,6 +18,9 @@ const end = 20 + file.readUInt32LE(12);
 const doc = JSON.parse(file.toString('utf8',20,end));
 const vertices = [], indices = [], unique = new Map();
 const palette = {
+  niche_stone_dark:[.045,.061,.12,0, 1,1,1,1,.19,4,.6,0],
+  niche_stone:[.14,.18,.30,0, 1,1,1,1,.32,3,.47,0],
+  copper_ox:[.03,.52,.49,.55, 1,1,1,1,.64,3,.24,0],
   amber:[1,.165,.016,3, 1,1,1,1, .08,3,.13,2],
   bone:[.96,.60,.16,.28, 1,1,1,1, .73,6,.27,0],
   lava:[1,.44,.06,2.1, 1,1,1,1, .09,1,.21,2],
@@ -43,7 +47,7 @@ function read(id,width) {
 if(target==='EchoCore')palette.crystal=[1,.49,.05,2.6, 1,1,1,1, .16,4,.18,2];
 const node=doc.nodes.find(n=>n.name===part);
 // The original jewel was placed in a niche. Runtime drives its world position.
-assert.deepEqual(node.translation,target==='EchoShard'?[0,1.12,0]:undefined);
+assert.deepEqual(node.translation,target==='EchoShard'?[0,1.12,0]:target==='EchoStand'?[0,.35,.28]:undefined);
 assert(!node.rotation&&!node.matrix&&!node.scale);
 for(const prim of doc.meshes[node.mesh].primitives){
   const pos=read(prim.attributes.POSITION,3), norm=read(prim.attributes.NORMAL,3);

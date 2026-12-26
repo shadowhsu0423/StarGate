@@ -20,6 +20,7 @@ namespace StarGate.Vault
             if(autoTest) Application.runInBackground=true;
             World();
             CreateGuardian();
+            CreateReliquary();
             SoundBank();
             ResetRun();
             Lock(true);
@@ -33,6 +34,9 @@ namespace StarGate.Vault
         }
         void ResetRun()
         {
+            // Only a finished trip earns a fresh roll, whether kept or exchanged.
+            if(activated && pending!=null)seed=unchecked(seed*1664525u+1013904223u);
+            ResetDrop();
             pos=start; heading=22.9183f; yaw=0; pitch=-3.405f;
             radius=zoom=7.73f; follow=battle=0; eye.fieldOfView=38.48f;
             closeCamera=false;
@@ -62,6 +66,7 @@ namespace StarGate.Vault
             }
             if(Input.GetKeyDown(KeyCode.F1)) hidden=!hidden;
             if(Input.GetKeyDown(KeyCode.F3)) stats=!stats;
+            if(Input.GetKeyDown(KeyCode.F) && activated) { EquipAndReturn(); return; }
             if(Input.GetKeyDown(KeyCode.R)) { ResetRun(); return; }
             float dt=Mathf.Min(.05f,Time.deltaTime);
             yaw+=Input.GetAxisRaw("Mouse X")*2.1f;
@@ -96,7 +101,7 @@ namespace StarGate.Vault
             pitch+=rise;follow-=rise;
             if(evade && cooldown<=0 && life>0)
             {
-                dash=.19f; cooldown=.82f;
+                dash=.19f; cooldown=.82f*(1-recovery);
                 dashDir=dir.sqrMagnitude>.1f?dir:Quaternion.Euler(0,yaw,0)*Vector3.forward;
                 Play(1,.32f);
             }
@@ -108,7 +113,7 @@ namespace StarGate.Vault
             if(dir.sqrMagnitude>.1f && attack<.18f) heading=Mathf.MoveTowardsAngle(heading,Angle(dir),dt*680);
             if(jump && !airborne && life>0) {dy=6.15f;airborne=true;}
             var old=pos;
-            pos=Move(pos,(dash>0 ? dashDir*11.8f : dir*(attack>.23f?1.74f:4.18f))*dt);
+            pos=Move(pos,(dash>0 ? dashDir*11.8f : dir*(attack>.23f?1.74f:4.18f)*(1+haste))*dt);
             if(awake && !won && Flat(pos-enemyPos).magnitude<1.45f && dash<=0)
             {
                 var normal=Flat(old-enemyPos).normalized;
@@ -127,6 +132,7 @@ namespace StarGate.Vault
             if(!airborne && (int)(phase/Mathf.PI)!=(int)(stride/Mathf.PI)) Play(pos.y<.01f?3:4,.12f);
             Enemy(dt);
             TickSeals(dt);
+            TickReliquary();
             Pose(dt);
             CameraTick(dt);
             TickBurst(dt);

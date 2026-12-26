@@ -72,7 +72,7 @@ async function work(remaining){
  safe();
  let failures=0,down=0,rate=0;
  while(!fs.existsSync(stop) && Date.now()+340000<deadline){
-  if(remaining<=0)return '指定次數已用完，從工作台可接續';
+  if(remaining<=0)return '這輪指定次數已用完，待派送項仍保留。工作台選 3 可續派';
   if(legacy().at(-1)?.state!=='stopped'){
    await wait('前四張使用原派工序列，完成即接續',7500);continue;
   }
@@ -95,7 +95,7 @@ async function work(remaining){
   }
   const rule=gate(q,deadline,Date.now());
   if(manual && q.week.reset!==deadline)return '週期已變更，請重新確認';
-  if(manual && deadline>Date.parse('2026-12-26T05:58:46Z') && q.week.remaining<=15)return '已達下週保留線';
+  if(manual && deadline>Date.parse('2026-12-26T05:58:46Z') && q.week.remaining<=15)return '週額度剩餘已達 15% 保留線，重設後可從工作台選 3 續派';
   if(rule==='EMPTY')return '本週訂閱額度已用完';
   if(rule==='REST'){
    rate=0;
@@ -143,7 +143,7 @@ async function work(remaining){
   }
   if(++down>=3)await wait('連續單題失敗，冷卻後換單',Math.min(900000,45000*2**Math.min(down-3,5)));
  }
- return fs.existsSync(stop)?'已依停止指示暫停':'本週派工結束，保留未執行項';
+ return fs.existsSync(stop)?'已依停止指示暫停':'本輪距週期截止不足一題預留時間（5 分 40 秒），已停派。重設後工作台選 3 可續派';
 }
 function checkLedger(){
  const history=fs.readFileSync(log,'utf8').trim().split(/\r?\n/).map(line=>JSON.parse(line));

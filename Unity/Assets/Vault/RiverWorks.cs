@@ -20,7 +20,7 @@ namespace StarGate.Vault
         Vector2Int AimCell()=>WorkCell(pos-valley+Quaternion.Euler(0,yaw,0)*Vector3.forward*1.36f);
         bool WorkSite(Vector2Int cell)
         {
-            if(built!=5 || cell==Tower || Mathf.Abs(cell.x)>5 || cell.y<5 || cell.y>12 ||
+            if(LodeIndex(cell)>=0 || built!=5 || cell==Tower || Mathf.Abs(cell.x)>5 || cell.y<5 || cell.y>12 ||
                 (At(cell)-gate).sqrMagnitude<4 || WorkCell(pos-valley)==cell || airborne)return false;
             for(int i=2;i<4;i++)if(caches[i].gameObject.activeSelf && WorkCell(nodes[i])==cell)return false;
             var p=pos-valley;
@@ -114,7 +114,7 @@ namespace StarGate.Vault
         {
             if(AtChest())return "E   打開塔頂寶箱";
             if(opened)return "寶箱已開   ·   右鍵可繼續搭建，或走向星門";
-            if(pos.z<4.5f)return "過橋後向左看   ·   在石塔旁用木塊搭階梯，跳上去開寶箱";
+            if(pos.z<4.5f)return "左側搭木階開寶箱   ·   右側長按左鍵開採鐵礦";
             if(Height(AimCell())>0)return "右鍵疊木塊   ·   按住左鍵拆回   ·   空白鍵跳上去";
             return "左側石塔有寶箱    ·    面向金色落點，右鍵搭階梯，跳上去開箱";
         }

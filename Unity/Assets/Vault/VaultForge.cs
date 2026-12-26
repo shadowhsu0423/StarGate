@@ -31,7 +31,10 @@ namespace StarGate.Vault
                 }
             }
             var catalog=new Catalog();
-            pack=new Bag(catalog,8);
+            pack=new Bag(catalog,12);
+            iron=catalog.Define("iron",12);
+            bit=catalog.Define("iron_bit",1);
+            bitPlan=Recipe.Create(new[]{new Amount(iron,2)},new Amount(bit,1));
             gear=new Equipment(pack);
             bagOpen=false; dismantle=null; ResetHunt();
             var ore=catalog.Define("echo_ore",4);

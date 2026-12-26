@@ -48,7 +48,7 @@ namespace StarGate.Vault
         }
         readonly Transform[] decks=new Transform[5];
         readonly Transform[] caches=new Transform[4];
-        readonly Vector3[] nodes={new Vector3(-2,0,-6),new Vector3(2,0,-4),new Vector3(-3,0,6),new Vector3(3,0,8)};
+        readonly Vector3[] nodes={new Vector3(-2,0,-6),new Vector3(2,0,-4),new Vector3(-3,0,6),new Vector3(2,0,7)};
         Transform dial;
         void Landscape()
         {

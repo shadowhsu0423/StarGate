@@ -13,7 +13,7 @@ namespace StarGate.Vault
         void NewValley()
         {
             if(daylight==null)Landscape();
-            ResetWorks();
+            ResetWorks();ResetQuarry();
             wood=built=0;gathering=-1;chop=0;
             bridgeGrid=new BuildGrid(new Cell(0,0,-2));
             foreach(var part in decks)part.gameObject.SetActive(false);
@@ -84,7 +84,7 @@ namespace StarGate.Vault
                 q.z=p.z;
                 if(!FloorAt(q))q.x=p.x;
             }
-            if(SurfaceY(q)>q.y+.01f){q.x=p.x;q.z=p.z;}
+            if(RockAt(WorkCell(q)) || SurfaceY(q)>q.y+.01f){q.x=p.x;q.z=p.z;}
             if(q.y>SurfaceY(q)+.01f)airborne=true;
             if(airborne)
             {
@@ -98,11 +98,14 @@ namespace StarGate.Vault
             pos=valley+q;
             speed=dir.magnitude;stride+=speed*dt*11;
             if(speed>.1f)heading=Angle(dir);
+            int next=FirstRock();
             var i=Resource();
-            if(i!=gathering || !harvest || airborne)chop=0;
+            if(i!=gathering || !harvest || airborne || next>=0)chop=0;
             gathering=i;
             attack=Mathf.Max(0,attack-dt);
-            if(i>=0 && harvest && !airborne && Height(AimCell())==0)
+            Drill(next,harvest,dt);
+            ClaimCache();
+            if(next<0 && i>=0 && harvest && !airborne && Height(AimCell())==0)
             {
                 heading=Angle(nodes[i]-Flat(q));
                 if(attack<=0){attack=.42f;Play(2,.4f);}
@@ -114,7 +117,7 @@ namespace StarGate.Vault
                     chop=0;Play(5,.32f);
                 }
             }
-            if(built==5)WorksTick(dt,harvest,place,use);
+            if(built==5)WorksTick(dt,harvest && next<0,place,use);
             else if(place)Build();
             if(use && Flat(q-gate).magnitude<2.2f){EnterCave();return;}
             dial.Rotate(0,dt*54,0);
@@ -126,7 +129,10 @@ namespace StarGate.Vault
             int i=Resource();
             Box(476,26,648,67,new Color(.02f,.055f,.09f,.84f));
             Text("落日溪谷     /     木料 "+wood+"     ·     木橋 "+built+" / 5     ·     晶礦 "+pack.Count(rock.Ore),37,22,sand);
-            string line=(p-gate).magnitude<2.2f?"按 E 穿過星門，攜帶材料進入暗室":
+            string line=foundCache && p.z>10 && p.x>2.5f?"已找到礦藏   ·   晶礦 +3   ·   原路返回星門":
+                FirstRock()>=0?(pack.Count(bit)==0 && pack.Count(iron)>=2?"按 B 製作鐵鑿，加快開採   ·   按住左鍵繼續挖":"面向鐵礦，按住左鍵鑿穿岩壁   ·   鐵礦 × "+pack.Count(iron)):
+                lodeCache.gameObject.activeSelf?"走近礦脈深處的藍晶，取回 3 顆晶礦":
+                (p-gate).magnitude<2.2f?"按 E 穿過星門，攜帶材料進入暗室":
                 AtChest() || Height(AimCell())>0?WorksTip():
                 i>=0?(i<2?"按住左鍵採集木料   +6":"按住左鍵採集晶礦   +2"):
                 built<5?(wood==0?"走近河岸兩堆木材，按住左鍵採集":"走到橋頭，按右鍵鋪一段橋，往前走再鋪下一段"):
@@ -134,6 +140,7 @@ namespace StarGate.Vault
             Box(355,745,890,111,new Color(.02f,.05f,.09f,.84f));
             Text(line,753,24,Color.white);
             Text("WASD  移動    ·    空白鍵  跳躍    ·    B  行囊    ·    V  直接進暗室",798,18,sand);
+            if(drilling>0)Box(355,852,890*drilling/1.2f,4,sand);
             if(breaking>0)Box(355,852,890*breaking/.65f,4,aqua);
             if(chop>0)Box(355,852,890*chop,4,aqua);
         }

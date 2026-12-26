@@ -1,0 +1,22 @@
+{
+  "id": "C030",
+  "provider": "codex",
+  "goal": "北岸礦脈、鐵鑿升級與派工停線說明",
+  "files": [
+    "Unity/Assets/Vault/",
+    "tools/crew.cjs",
+    "tools/vault-board.cjs",
+    "tools/vault-relay.cjs",
+    "docs/STATUS.md"
+  ],
+  "depends": [
+    "C029"
+  ],
+  "context": "C029 溪谷、G693 續派",
+  "constraints": "維持原訂閱與停線條件，候選測試隔離",
+  "expected": "Windows 試玩與派工檢查",
+  "acceptance": [
+    "阻擋、取消、材料扣除、升級加速與藏晶防重領",
+    "限次、週界、看板離線測試"
+  ]
+}

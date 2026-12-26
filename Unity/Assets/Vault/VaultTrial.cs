@@ -185,6 +185,10 @@ namespace StarGate.Vault
             yield return null;
             yield return new WaitForEndOfFrame();
             SaveField("Tower");
+            checks &= QuarryTest();
+            yield return null;
+            yield return new WaitForEndOfFrame();
+            SaveField("Quarry");
             EnterCave();
             hidden=true;eye.enabled=false;eye.targetTexture=output;
             ResetRun();
@@ -383,7 +387,7 @@ namespace StarGate.Vault
             ResetRun();
             pass &= !awake && life==5;
             pass &= !activated && opening==0 && pulse==0 && !chips.gameObject.activeSelf && !rings.gameObject.activeSelf;
-            Debug.Log("C029 test "+(pass?"PASS":"FAIL"));
+            Debug.Log("C030 test "+(pass?"PASS":"FAIL"));
             Application.Quit(pass?0:1);
         }
         bool Shot(string name)
